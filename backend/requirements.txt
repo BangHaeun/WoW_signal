@@ -1,0 +1,4 @@
+fastapi
+uvicorn[standard]
+python-dotenv
+# 웹캠: opencv-python, ultralytics
