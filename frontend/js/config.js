@@ -10,7 +10,7 @@ const CONFIG = {
   objectCooldownSec: 15,
   greeting: '우룬뇨룡',
   // 기획서 표기 그대로 사용
-  notUnderstood: '개래지리 보롯 라라가라',
+  notUnderstood: '?',
   finalMessage: '부륵 뇨룐 다르 아라르르니린 즈르가라오르소로 즈륵조롭 무룬누루고르 더를 고롯으르두루.',
   // videos/ 폴더에 같은 이름으로 넣으면 자동 재생. 없으면 대체 화면 표시
   videos: {
