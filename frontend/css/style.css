@@ -1,0 +1,46 @@
+:root{--bg:#05070d;--panel:#0d1220;--line:#222c45;--text:#e6ecff;--dim:#8591b3;--sig:#7cffb2;--ok:#5aa9ff;--no:#ff6b7a}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--text);font:18px/1.5 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;height:100vh;overflow:hidden}
+.screen{display:none;height:100vh;position:relative}
+.screen.active{display:flex}
+.center{margin:auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:20px;padding:24px;max-width:960px;width:100%}
+h1{font-size:56px;letter-spacing:.12em}
+.freq,.timer,.timer-inline{font-family:Consolas,Menlo,monospace;color:var(--sig)}
+#wave{width:100%;height:160px}
+.timer{position:absolute;top:24px;right:32px;font-size:32px}
+.row{display:flex;gap:10px;justify-content:center;width:100%;flex-wrap:wrap}
+input{flex:1;min-width:0;max-width:640px;background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:14px 16px;font:inherit}
+button{background:var(--sig);color:#032314;border:0;border-radius:10px;padding:14px 24px;font:inherit;font-weight:700;cursor:pointer}
+button.ghost{background:none;color:var(--sig);border:1px solid var(--sig)}
+button:disabled,input:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
+.big{font-size:36px;min-height:54px}
+.alien{color:var(--sig);word-break:keep-all}
+#s-chat{gap:16px;padding:16px}
+.stage{flex:1.4;display:flex;flex-direction:column;gap:16px;min-width:0;min-height:0}
+.video-box{flex:1.6;position:relative;background:#000;border:1px solid var(--line);border-radius:16px;overflow:hidden;min-height:0}
+#video,#video-fallback{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#video-fallback{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;color:var(--dim)}
+.orb{width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,var(--sig),transparent 70%);animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.25);opacity:.6}}
+#show-guide{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);white-space:nowrap;background:#000b;border:1px solid var(--sig);border-radius:99px;padding:8px 22px}
+.dict,.chat{background:var(--panel);border:1px solid var(--line);border-radius:16px}
+.dict{flex:1;overflow:auto;padding:14px 18px;min-height:0}
+.dict small{color:var(--dim);font-weight:400;margin-left:8px}
+#dict-list{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-top:10px}
+#dict-list li{display:flex;align-items:center;gap:8px;white-space:nowrap}
+#dict-list input{padding:4px 10px;font-size:16px;width:100%}
+.chat{flex:1;display:flex;flex-direction:column;padding:14px;gap:12px;min-width:320px;min-height:0}
+.chat-head{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:8px}
+#log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;min-height:0}
+.msg{max-width:85%;padding:10px 14px;border-radius:14px;background:#18213a;align-self:flex-start;word-break:keep-all;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:#1d4d86}
+.msg.system{align-self:center;background:none;color:var(--dim);font-size:15px}
+.msg.final{border:1px solid var(--sig);max-width:100%;font-size:22px}
+.quote{border-left:3px solid var(--dim);padding-left:10px;margin-bottom:6px;font-size:16px}
+.quote .ok{color:var(--ok)}.quote .no{color:var(--no)}
+.record{font-size:26px;white-space:pre-line;word-break:keep-all}
+.wow{font:italic 700 80px/1 "Comic Sans MS",cursive;color:var(--no);border:3px solid var(--no);border-radius:50%;padding:24px 40px;transform:rotate(-8deg)}
+@media(max-width:860px){body{overflow:auto}#s-chat{flex-direction:column;height:auto}.video-box{flex:none;aspect-ratio:16/9}.chat{height:70vh;flex:none}}
+@media(prefers-reduced-motion:reduce){.orb{animation:none}}

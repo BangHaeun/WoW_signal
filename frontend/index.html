@@ -1,12 +1,77 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8">
-  <title>WOW SIGNAL</title>
-  <link rel="stylesheet" href="style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WOW! SIGNAL</title>
+<link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <!-- 웹: 통화 화면 (외계인 영상, 채팅, 사전, 안내 문구) -->
-  <script src="app.js"></script>
+
+<section id="s-intro" class="screen active">
+  <div class="center">
+    <p class="freq" id="freq">1420.000 MHz</p>
+    <canvas id="wave" width="900" height="160"></canvas>
+    <h1 id="intro-title">WOW! SIGNAL</h1>
+    <p id="intro-text">우주에서 오는 신호를 찾습니다.</p>
+    <div id="intro-actions" class="row"><button id="btn-start">주파수 탐색 시작</button></div>
+  </div>
+</section>
+
+<section id="s-practice" class="screen">
+  <div class="timer" id="practice-timer"></div>
+  <div class="center">
+    <h2>외계어 변환기</h2>
+    <p>한글 문장을 <b>한 번만</b> 바꿔 볼 수 있습니다.</p>
+    <form id="practice-form" class="row">
+      <input id="practice-input" maxlength="30" autocomplete="off" placeholder="예: 안녕 반가워">
+      <button>변환</button>
+    </form>
+    <p id="practice-result" class="alien big" aria-live="polite"></p>
+    <button id="btn-to-chat" class="ghost">통신 연결하기</button>
+  </div>
+</section>
+
+<section id="s-chat" class="screen">
+  <div class="stage">
+    <div class="video-box">
+      <video id="video" playsinline muted></video>
+      <div id="video-fallback"><div class="orb"></div><p id="video-label"></p></div>
+      <div id="show-guide">지금 화면에 물건을 보여주세요</div>
+    </div>
+    <div class="dict">
+      <h3>외계어 사전 <small>뜻 칸을 눌러 메모</small></h3>
+      <ul id="dict-list"></ul>
+    </div>
+  </div>
+  <div class="chat">
+    <div class="chat-head"><span>통신 중</span><span class="timer-inline" id="chat-timer"></span></div>
+    <div id="log" aria-live="polite"></div>
+    <form id="chat-form" class="row">
+      <input id="chat-input" maxlength="60" autocomplete="off" placeholder="메시지 입력">
+      <button id="chat-send">전송</button>
+    </form>
+    <form id="decode-form" hidden>
+      <p><b>외계인이 보낸 마지막 신호를 해독해 주세요.</b> <span class="timer-inline" id="decode-timer"></span></p>
+      <div class="row">
+        <input id="decode-input" maxlength="100" autocomplete="off" placeholder="한국어 번역을 한 문장으로">
+        <button>해독 완료</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section id="s-ending" class="screen">
+  <div class="center record">
+    <p class="wow">WOW!</p>
+    <p id="ending-text"></p>
+    <button id="btn-restart" class="ghost" hidden>처음으로</button>
+  </div>
+</section>
+
+<script src="js/config.js"></script>
+<script src="js/mock.js"></script>
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>
