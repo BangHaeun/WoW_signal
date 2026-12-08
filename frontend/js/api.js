@@ -18,7 +18,13 @@ const Api = (() => {
       && !/않|못만|안만/.test(t);
   }
 
+  let mockShots = 0;
+
   return {
+    async recognize(image) {
+      if (CONFIG.mock) { const k = Object.keys(CONFIG.objects); return k[mockShots++ % k.length]; }
+      return (await post('/api/recognize', { image }, 15000)).object;
+    },
     judge: text => CONFIG.mock ? Promise.resolve(Mock.judge(text)) : post('/api/judge', { text }),
     async translate(text) {
       if (CONFIG.mock) return Mock.translate(text);
@@ -31,21 +37,18 @@ const Api = (() => {
       }
       return gradeLocally(text);
     },
-    onObject(handler) {
+    onEvent(handler) {
       if (CONFIG.mock) {
-        const keys = Object.keys(CONFIG.objects);
+        const keys = Object.keys(CONFIG.objects);     // server-cam 모드 테스트: 숫자 1~5
         addEventListener('keydown', e => {
-          if (e.target.tagName !== 'INPUT' && keys[e.key - 1]) handler(keys[e.key - 1]);
+          if (e.target.tagName !== 'INPUT' && keys[e.key - 1]) handler({ type: 'object_detected', object: keys[e.key - 1] });
         });
         return;
       }
       const connect = () => {
         const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/events`);
         ws.onmessage = e => {
-          try {
-            const msg = JSON.parse(e.data);
-            if (msg.type === 'object_detected') handler(msg.object);
-          } catch (err) { console.warn(err); }
+          try { handler(JSON.parse(e.data)); } catch (err) { console.warn(err); }
         };
         ws.onclose = () => setTimeout(connect, 2000);
       };

@@ -3,71 +3,170 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WOW! SIGNAL</title>
+<title>WOW SIGNAL</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+<svg hidden>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></symbol>
+  <symbol id="i-end" viewBox="0 0 24 24"><path d="M3 15c0-8 18-8 18 0l-4 1-1-4c-3-1-5-1-8 0l-1 4z"/></symbol>
+  <symbol id="i-photo" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m4 18 6-6 4 4 3-3 4 4"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zm0 0v14"/></symbol>
+</svg>
 
-<section id="s-intro" class="screen active">
-  <div class="center">
-    <p class="freq" id="freq">1420.000 MHz</p>
-    <canvas id="wave" width="900" height="160"></canvas>
-    <h1 id="intro-title">WOW! SIGNAL</h1>
-    <p id="intro-text">우주에서 오는 신호를 찾습니다.</p>
-    <div id="intro-actions" class="row"><button id="btn-start">주파수 탐색 시작</button></div>
-  </div>
-</section>
+<main id="app">
+  <canvas id="stars" width="1440" height="900"></canvas>
 
-<section id="s-practice" class="screen">
-  <div class="timer" id="practice-timer"></div>
-  <div class="center">
-    <h2>외계어 변환기</h2>
-    <p>한글 문장을 <b>한 번만</b> 바꿔 볼 수 있습니다.</p>
-    <form id="practice-form" class="row">
-      <input id="practice-input" maxlength="30" autocomplete="off" placeholder="예: 안녕 반가워">
-      <button>변환</button>
-    </form>
-    <p id="practice-result" class="alien big" aria-live="polite"></p>
-    <button id="btn-to-chat" class="ghost">통신 연결하기</button>
-  </div>
-</section>
-
-<section id="s-chat" class="screen">
-  <div class="stage">
-    <div class="video-box">
-      <video id="video" playsinline muted></video>
-      <div id="video-fallback"><div class="orb"></div><p id="video-label"></p></div>
-      <div id="show-guide">지금 화면에 물건을 보여주세요</div>
+  <section id="s-cover" class="screen active">
+    <div class="alien-art cover"></div>
+    <div id="rain"></div>
+    <h1>WOW SIGNAL</h1>
+    <div class="story">
+      <p>1977년 8월, 우주에서 72초 간의 이상한 신호가 감지됐다.</p>
+      <p>그로부터 100년 뒤, 같은 신호가 다시 반복되기 시작했다.<br>인류는 처음으로 긴 응답을 보내는 데에 성공했고, 그들은 회신했다.</p>
+      <p class="green">이제 당신도 그들과 직접 연결될 수 있다.</p>
+      <small>* 단, 불안정한 신호로 인해 최대 연결 시간은 5분이다.</small>
     </div>
-    <div class="dict">
-      <h3>외계어 사전 <small>뜻 칸을 눌러 메모</small></h3>
-      <ul id="dict-list"></ul>
-    </div>
-  </div>
-  <div class="chat">
-    <div class="chat-head"><span>통신 중</span><span class="timer-inline" id="chat-timer"></span></div>
-    <div id="log" aria-live="polite"></div>
-    <form id="chat-form" class="row">
-      <input id="chat-input" maxlength="60" autocomplete="off" placeholder="메시지 입력">
-      <button id="chat-send">전송</button>
+    <button id="btn-start" class="primary">연결 시작</button>
+    <div class="calls"></div>
+  </section>
+
+  <section id="s-search" class="screen nebula">
+    <button class="stop-btn end-call"><svg><use href="#i-end"/></svg>연결 중지</button>
+    <span class="badge" id="p-badge"></span>
+    <h2 id="p-title"></h2>
+    <p class="sub" id="p-sub"></p>
+    <div id="p-check" hidden>✓</div>
+    <div id="p-freq"></div>
+    <canvas id="scope" width="760" height="260"></canvas>
+    <p id="p-foot"></p>
+  </section>
+
+  <section id="s-arrived" class="screen">
+    <button id="btn-arrived"><b>응답이 도착했어요</b><span>눌러서 메시지 확인</span></button>
+  </section>
+
+  <section id="s-access" class="screen nebula">
+    <h2>ACCESS</h2>
+    <p class="sub">지능이 있는 생명체인지 확인합니다.</p>
+    <div class="dots"><span>●●</span><span>●●●</span><span>●●●●●</span><span>●●●●●●●</span><em>?</em></div>
+    <form id="access-form" class="bar">
+      <input id="access-input" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="숫자만 입력 가능합니다." aria-label="다음 신호의 개수">
+      <button class="key">Enter</button>
     </form>
-    <form id="decode-form" hidden>
-      <p><b>외계인이 보낸 마지막 신호를 해독해 주세요.</b> <span class="timer-inline" id="decode-timer"></span></p>
-      <div class="row">
-        <input id="decode-input" maxlength="100" autocomplete="off" placeholder="한국어 번역을 한 문장으로">
-        <button>해독 완료</button>
+    <div id="access-progress"><i></i></div>
+    <p id="access-msg" aria-live="polite"></p>
+  </section>
+
+  <section id="s-rules" class="screen nebula">
+    <span class="badge">BEFORE CONNECTION</span>
+    <h2>통신 규칙</h2>
+    <p class="sub">외계인과 대화하기 전 읽어주세요.</p>
+    <div class="rules">
+      <div class="lore">
+        <p>지구는 외계 행성과 오랜 교신 끝에<br>그들의 소리와 언어를 해석하는<br>번역기를 만들었습니다.</p>
+        <p>그러나 통신 과정에서<br>주변 신호들의 방해로 잡음이 발생하며<br>외계어가 원래 형태와 다르게 번역되고 있습니다.<br>패턴을 파악해 올바른 뜻을 찾아내세요.</p>
       </div>
-    </form>
-  </div>
-</section>
+      <ol>
+        <li><b>어긋난 외계어를 해석하세요</b><span>외계인의 말은 번역기를 거쳐도 뒤틀린 언어로 도착해요.<br>규칙을 찾아 메시지를 해석하세요.</span></li>
+        <li><b>웹캠으로 소통하며 단어를 수집하세요</b><span>물건과 외계인이 보내는 단어를 맵핑하여 당신만의 해독 체계를 구축하세요.</span></li>
+        <li><b>사전에 뜻을 적어두세요</b><span>외계인이 보낸 말은 사전에 자동 등록돼요. 빈칸에 추측한 뜻을 적어보세요.</span></li>
+        <li><b>외계인과 채팅을 이어가세요</b><span>외계인은 한국어를 알아듣지 못해요. 모은 외계어로 말을 걸며 상호작용하세요.</span></li>
+        <li><b>마지막 신호를 해독하세요</b><span>외계인이 보내는 신호를 해독해야 합니다. 인류에게 중요한 메시지가 될 수도 있습니다.</span></li>
+      </ol>
+    </div>
+    <button id="btn-rules" class="primary">번역기 사용하기</button>
+  </section>
 
-<section id="s-ending" class="screen">
-  <div class="center record">
-    <p class="wow">WOW!</p>
-    <p id="ending-text"></p>
-    <button id="btn-restart" class="ghost" hidden>처음으로</button>
-  </div>
-</section>
+  <section id="s-practice" class="screen">
+    <div class="timer" id="practice-timer"></div>
+    <div class="device">
+      <div class="eye"></div>
+      <h3>외계어 변환기</h3>
+      <p>채팅을 시작하기 전에 딱 한 번 외계어로 변환해볼 수 있어요.</p>
+      <form id="practice-form">
+        <label for="practice-input">한국어</label>
+        <div class="field"><span>›</span><input id="practice-input" maxlength="30" autocomplete="off" placeholder="안녕, 나는 지구에서 왔어"><button class="key">Enter</button></div>
+      </form>
+      <div class="divider">TRANSLATE</div>
+      <label>외계어</label>
+      <div class="field out" id="practice-result" aria-live="polite"></div>
+      <div class="actions">
+        <button id="btn-replay" class="dark" disabled>다시 보기</button>
+        <button id="btn-to-chat" class="primary">바로 채팅 시작</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="s-chat" class="screen">
+    <div class="alien-art bg"></div>
+    <video id="video" playsinline muted></video>
+    <p id="video-label"></p>
+    <div class="timer" id="chat-timer"></div>
+    <button id="my-view" aria-label="내 영상 크게 보기"><video class="me" autoplay playsinline muted></video><svg><use href="#i-cam"/></svg><span>내 영상</span></button>
+
+    <div id="log" aria-live="polite"></div>
+    <button id="btn-dict" class="dark"><svg><use href="#i-book"/></svg>사전</button>
+    <form id="chat-form">
+      <button type="button" id="btn-object"><svg><use href="#i-photo"/></svg>물체 전송</button>
+      <input id="chat-input" maxlength="60" autocomplete="off" placeholder="외계어를 입력하세요" aria-label="외계어 입력">
+      <button id="chat-send" class="primary">전송</button>
+    </form>
+    <div class="calls"></div>
+
+    <div id="split" hidden>
+      <header><span>WOW SIGNAL</span><button class="split-close" aria-label="닫기">✕</button></header>
+      <div class="half" id="split-alien"><span class="tag">외계인</span></div>
+      <div class="half mine"><video class="me" autoplay playsinline muted></video><span class="tag">내 영상</span></div>
+    </div>
+
+    <div id="capture" hidden>
+      <video class="me" autoplay playsinline muted></video>
+      <img id="shot" alt="찍은 사진" hidden>
+      <button id="cap-close" class="round" aria-label="닫기">✕</button>
+      <b class="cap-title">물체 전송</b>
+      <p id="cap-guide"></p>
+      <div id="finder"></div>
+      <div class="cap-bar" id="cap-live">
+        <button id="cap-delay" class="dark">3초 뒤 촬영</button>
+        <button id="cap-shoot" aria-label="촬영"></button>
+        <span><kbd>Space</kbd> 바로 촬영</span>
+      </div>
+      <div class="cap-bar" id="cap-done" hidden>
+        <button id="cap-retake" class="dark">다시 찍기</button>
+        <button id="cap-send" class="primary">외계인에게 보내기</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="s-decode" class="screen">
+    <div class="alien-art cover dim"></div>
+    <div class="timer" id="decode-timer"></div>
+    <h3>외계인이 보낸 마지막 신호를 해독해 주세요.</h3>
+    <p class="signal" id="final-message"></p>
+    <form id="decode-form" class="bar">
+      <input id="decode-input" maxlength="100" autocomplete="off" placeholder="한국어 번역을 한 문장으로 입력하세요" aria-label="해독 결과">
+      <button class="primary">해독 완료</button>
+    </form>
+    <button id="btn-dict2" class="dark"><svg><use href="#i-book"/></svg>사전</button>
+  </section>
+
+  <section id="s-ending" class="screen">
+    <div class="alien-art cover dim"></div>
+    <p class="faded" id="ending-signal"></p>
+    <h3 id="ending-head"></h3>
+    <p class="quote-box" id="ending-quote" hidden></p>
+    <p id="ending-body"></p>
+    <button id="btn-restart" class="dark" hidden>처음으로</button>
+  </section>
+
+  <aside id="dict" hidden>
+    <header><b>외계어 사전</b><button id="dict-close" aria-label="사전 닫기">✕</button></header>
+    <ul id="dict-list"></ul>
+  </aside>
+</main>
 
 <script src="js/config.js"></script>
 <script src="js/mock.js"></script>
