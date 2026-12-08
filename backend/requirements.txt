@@ -1,4 +1,9 @@
 fastapi
-uvicorn[standard]
+uvicorn
 python-dotenv
-# 웹캠: opencv-python, ultralytics
+google-genai
+opencv-python-headless
+numpy
+torch
+transformers
+pillow
