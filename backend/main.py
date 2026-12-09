@@ -124,6 +124,26 @@ async def recognize(data: ImageRequest):
         raise HTTPException(400, str(exc))
 
 
+@app.post("/api/heart")
+async def recognize_heart(data: ImageRequest):
+    if detector is None:
+        raise HTTPException(503, "Detector not ready")
+    try:
+        encoded = data.image.split(",", 1)[-1]
+        image_bytes = base64.b64decode(encoded, validate=True)
+        if len(image_bytes) > 10 * 1024 * 1024:
+            raise ValueError("Image too large")
+        image = cv2.imdecode(np.frombuffer(image_bytes, np.uint8), cv2.IMREAD_COLOR)
+        if image is None:
+            raise ValueError("Invalid image")
+        label, score = await run_in_threadpool(
+            detector.recognize, image, heart_only=True
+        )
+        return {"heart": label == "heart", "score": score}
+    except (ValueError, base64.binascii.Error) as exc:
+        raise HTTPException(400, str(exc))
+
+
 # 프론트엔드 정적 파일 제공
 app.mount(
     "/",

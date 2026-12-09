@@ -104,19 +104,24 @@ class DollDetector:
         self.labels = labels
 
     @torch.inference_mode()
-    def recognize(self, frame):
+    def recognize(self, frame, *, heart_only=False):
+        indices = [i for i, label in enumerate(self.labels)
+                   if (label == 'heart') == heart_only]
+        if not indices:
+            return None, 0.0
+
         rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         image = Image.fromarray(rgb)
 
         feature = self.extract_features([image])
 
         similarities = (
-            feature @ self.reference_features.T
+            feature @ self.reference_features[indices].T
         )[0].cpu().numpy()
 
         best_index = int(np.argmax(similarities))
         best_score = float(similarities[best_index])
-        best_label = self.labels[best_index]
+        best_label = self.labels[indices[best_index]]
 
         if best_score >= THRESHOLD:
             return best_label, best_score

@@ -540,12 +540,58 @@ $('chat-form').onsubmit = async e => {
 
 /* ---------- 내 영상 ---------- */
 
+let heartScan = 0;
+let heartPending = false;
+let heartCooldownUntil = 0;
+
+async function scanHeart(token) {
+  let hits = 0;
+  let latched = false;
+  const canvas = document.createElement('canvas');
+  const cam = document.querySelector('#split video.me');
+  while (token === heartScan && stage === 'chat' && !$('split').hidden) {
+    if (!busy && !videoEnd && !heartPending && Date.now() >= heartCooldownUntil &&
+        cam?.videoWidth && stream?.getVideoTracks().some(t => t.enabled && t.readyState === 'live')) {
+      heartPending = true;
+      try {
+        canvas.width = Math.min(640, cam.videoWidth);
+        canvas.height = Math.round(canvas.width * cam.videoHeight / cam.videoWidth);
+        canvas.getContext('2d').drawImage(cam, 0, 0, canvas.width, canvas.height);
+        const result = await Api.recognizeHeart(canvas.toDataURL('image/jpeg', .8));
+        if (token !== heartScan || stage !== 'chat' || $('split').hidden) return;
+        if (busy || videoEnd || !stream?.getVideoTracks().some(t => t.enabled && t.readyState === 'live')) {
+          hits = 0;
+        } else if (!result.heart) {
+          hits = 0;
+          latched = false;
+        } else if (!latched && ++hits >= 2) {
+          latched = true;
+          hits = 0;
+          await heart();
+          heartCooldownUntil = Date.now() + 5000;
+        }
+      } catch (err) {
+        hits = 0;
+        console.warn('Heart recognition:', err);
+      } finally {
+        heartPending = false;
+      }
+    } else {
+      hits = 0;
+    }
+    await sleep(1000);
+  }
+}
+
+
 $('my-view').onclick = () => {
   $('split-alien').prepend(video);
   $('split').hidden = false;
+  if (!CONFIG.mock && CONFIG.camera === 'browser') scanHeart(++heartScan);
 };
 
 function closeSplit() {
+  heartScan++;
   $('video-label').before(video);
   $('split').hidden = true;
   if (video.src) video.play().catch(() => {});
@@ -555,7 +601,7 @@ document.querySelector('.split-close').onclick = closeSplit;
 
 function heart() {
   if (stage === 'chat' && !$('split').hidden && !busy) {
-    react('heart');
+    return react('heart');
   }
 }
 
