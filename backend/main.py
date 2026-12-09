@@ -1,27 +1,126 @@
-# 서버 진입점 (FastAPI)
-# 실행: uvicorn main:app --reload --port 8000
 
+"""WOW SIGNAL - FastAPI 서버"""
+
+import base64
+import io
+from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, WebSocket
+import cv2
+import numpy as np
+from fastapi import FastAPI, HTTPException
+from fastapi.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 
-app = FastAPI()
-
-
-# 웹 → 서버: 사용자가 보낸 외계어 문장 판정
-@app.post("/api/judge")
-async def judge():
-    # 서버: 외계어 해석 → 판정 → 외계인 대답 만들어 돌려줌
-    return {}
+from detector import DollDetector, get_roi
+from lang import encode
+from mission import grade_mission
 
 
-# 서버 → 웹: 웹캠 물체 인식 알림
-@app.websocket("/ws/events")
-async def events(ws: WebSocket):
-    await ws.accept()
-    # 서버: 물체가 인식되면 여기로 웹에 알림 전송
+BASE_DIR = Path(__file__).resolve().parent
+FRONTEND_DIR = BASE_DIR.parent / "frontend"
+
+detector = None
+
+OBJECT_NAMES = {
+    "UFO": "우주선",
+    "alien": "외계인",
+    "egg": "알",
+    "shell": "조개",
+}
 
 
-# 웹 화면 파일 제공 (맨 마지막에 둘 것)
-app.mount("/", StaticFiles(directory=Path(__file__).parent.parent / "frontend", html=True), name="web")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    global detector
+
+    print("Loading object detector...")
+    detector = DollDetector()
+    print("Detector ready.")
+
+    yield
+
+    detector = None
+
+
+app = FastAPI(lifespan=lifespan)
+
+
+class TextRequest(BaseModel):
+    text: str
+
+
+class ImageRequest(BaseModel):
+    image: str
+
+
+@app.post("/api/translate")
+def translate(data: TextRequest):
+    return {"alien": encode(data.text)}
+
+
+@app.post("/api/decode")
+async def decode_mission(data: TextRequest):
+    return await run_in_threadpool(
+        grade_mission, data.text
+    )
+
+
+@app.post("/api/recognize")
+async def recognize(data: ImageRequest):
+    if detector is None:
+        raise HTTPException(503, "Detector not ready")
+
+    try:
+        # 브라우저에서 전송한 JPEG Base64 디코딩
+        encoded = data.image.split(",", 1)[-1]
+        image_bytes = base64.b64decode(
+            encoded, validate=True
+        )
+
+        if len(image_bytes) > 10 * 1024 * 1024:
+            raise ValueError("Image too large")
+
+        image = cv2.imdecode(
+            np.frombuffer(image_bytes, np.uint8),
+            cv2.IMREAD_COLOR,
+        )
+
+        if image is None:
+            raise ValueError("Invalid image")
+
+        # 기존 detector.py와 동일한 중앙 영역 사용
+        roi, _ = get_roi(image)
+
+        label, score = await run_in_threadpool(
+            detector.recognize, roi
+        )
+
+        print(f"Recognition: {label}, score={score:.3f}")
+
+        if label is None or label not in OBJECT_NAMES:
+            return {
+                "object": None,
+                "alien": None,
+                "score": score,
+            }
+
+        korean = OBJECT_NAMES[label]
+
+        return {
+            "object": label,
+            "alien": encode(korean),
+            "score": score,
+        }
+
+    except (ValueError, base64.binascii.Error) as exc:
+        raise HTTPException(400, str(exc))
+
+
+# 프론트엔드 정적 파일 제공
+app.mount(
+    "/",
+    StaticFiles(directory=FRONTEND_DIR, html=True),
+    name="frontend",
+)
