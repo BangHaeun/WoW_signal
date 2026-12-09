@@ -408,7 +408,7 @@ function el(tag, cls, text) {
   return node;
 }
 
-function addMessage(who, text, { quote } = {}) {
+function addMessage(who, text, { quote, registerWords = true } = {}) {
   const msg = el('div', `msg ${who}`);
 
   if (who === 'system') {
@@ -441,7 +441,7 @@ function addMessage(who, text, { quote } = {}) {
   $('log').append(msg);
   $('log').scrollTop = $('log').scrollHeight;
 
-  if (who === 'alien' && text) register(text);
+  if (who === 'alien' && text && registerWords) register(text);
 }
 
 function register(sentence) {
@@ -520,19 +520,13 @@ $('chat-form').onsubmit = async e => {
     register(words.filter(w => w.correct).map(w => w.text).join(' '));   // 대화에 등장한 단어 기록
     if (result === 'all_correct') {
       react('happy');
-      addMessage('alien', reply);
     } else if (result === 'partial') {
       react('surprised');
-      addMessage('alien', reply, { quote: words });
     } else {
       react('curious');
-
-      if (result === 'all_wrong') {
-        addMessage('alien', '', { quote: words });
-      }
-
-      addMessage('alien', CONFIG.notUnderstood);
     }
+
+    addMessage('alien', reply, { registerWords: false });
   } catch (err) {
     console.warn(err);
     if (my !== run) return;

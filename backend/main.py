@@ -15,6 +15,7 @@ from pydantic import BaseModel
 
 from detector import DollDetector, get_roi
 from lang import encode
+from judge import judge_chat
 from mission import grade_mission
 
 
@@ -58,6 +59,11 @@ class ImageRequest(BaseModel):
 @app.post("/api/translate")
 def translate(data: TextRequest):
     return {"alien": encode(data.text)}
+
+
+@app.post("/api/judge")
+def judge(data: TextRequest):
+    return judge_chat(data.text)
 
 
 @app.post("/api/decode")
