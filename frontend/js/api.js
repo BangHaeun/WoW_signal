@@ -19,23 +19,7 @@ const Api = (() => {
       && !/않|못만|안만/.test(t);
   }
 
-  let mockShots = 0;
-
   return {
-    async recognize(image) {
-      if (CONFIG.mock) {
-        const keys = Object.keys(CONFIG.objects);
-        const name = keys[mockShots++ % keys.length];
-        return {
-          object: name,
-          alien: CONFIG.objects[name],
-        };
-      }
-
-      // 백엔드에서 물체 ID와 변환된 외계어를 함께 받음
-      return await post('/api/recognize', { image }, 15000);
-    },
-
     judge: text => CONFIG.mock
       ? Promise.resolve(Mock.judge(text))
       : post('/api/judge', { text }),
@@ -71,9 +55,6 @@ const Api = (() => {
         });
         return;
       }
-
-      // 브라우저 촬영 모드에서는 WebSocket 불필요
-      if (CONFIG.camera !== 'server') return;
 
       const connect = () => {
         const ws = new WebSocket(

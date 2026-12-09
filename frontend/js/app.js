@@ -60,7 +60,10 @@ addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
 
-  if (b.classList.contains('end-call')) reset();
+  if (b.classList.contains('end-call')) {
+    if (stage === 'chat') startDecode();   // 채팅 중 통화 종료 → 바로 최종 미션
+    else reset();
+  }
   else if (b.dataset.k) {
     b.classList.toggle('off');
     if (b.dataset.k === 'cam') {
@@ -203,7 +206,7 @@ let wave = 'noise';
 
 async function openCamera() {
   if (
-    CONFIG.camera !== 'browser' ||
+    !CONFIG.myCam ||
     stream ||
     !navigator.mediaDevices
   ) return;
@@ -295,8 +298,6 @@ $('access-form').onsubmit = async e => {
 
 /* ---------- 3. 외계어 변환기 ---------- */
 
-let practiced = '';
-
 $('btn-rules').onclick = () => {
   setStage('practice');
   $('practice-input').focus();
@@ -305,14 +306,11 @@ $('btn-rules').onclick = () => {
 
 async function typeOut(text) {
   const my = run;
-  $('btn-replay').disabled = true;
-
   for (let i = 1; i <= text.length && my === run; i++) {
     $('practice-result').textContent = text.slice(0, i);
     await sleep(60);
   }
 
-  $('btn-replay').disabled = false;
 }
 
 $('practice-form').onsubmit = async e => {
@@ -331,7 +329,6 @@ $('practice-form').onsubmit = async e => {
     const alien = await Api.translate(text);
     if (my !== run) return;
 
-    practiced = alien;
     typeOut(alien);
   } catch (err) {
     console.warn(err);
@@ -343,7 +340,6 @@ $('practice-form').onsubmit = async e => {
   }
 };
 
-$('btn-replay').onclick = () => typeOut(practiced);
 $('btn-to-chat').onclick = () => startChat();
 
 /* ---------- 영상 ---------- */
@@ -565,30 +561,11 @@ function heart() {
   }
 }
 
-/* ---------- 물체 촬영 ---------- */
-
-let shot = null;
-let delay = null;
-
-function showCapture(taken) {
-  $('shot').hidden = !taken;
-  $('finder').hidden = taken;
-  $('cap-done').hidden = !taken;
-  $('cap-live').hidden = taken || CONFIG.camera !== 'browser';
-
-  $('cap-guide').textContent = taken
-    ? '이 사진을 외계인에게 보낼까요?'
-    : CONFIG.camera !== 'browser'
-      ? '지금 화면에 물건을 보여주세요'
-      : stream
-        ? '네모 안에 물건을 맞춰 주세요'
-        : '웹캠을 사용할 수 없습니다. 진행 요원에게 알려 주세요.';
-
-  $('cap-shoot').disabled = $('cap-delay').disabled = !stream;
-}
+/* ---------- 물체 인식 ---------- */
+// 카메라는 서버가 열고 실시간으로 인식함. 웹은 "지금 화면에 보여주세요" 안내만 계속 표시하고,
+// 서버가 WebSocket 으로 object_detected 를 보내면 → 외계인이 들여다보는 영상 → 대답 순서로 진행
 
 function closeCapture() {
-  clearTimeout(delay);
   $('capture').hidden = true;
 }
 
@@ -598,77 +575,28 @@ $('btn-object').onclick = () => {
   $('dict').hidden = true;
   $('capture').hidden = false;
   document.activeElement.blur();
-  showCapture(false);
 };
 
-function shoot() {
-  clearTimeout(delay);
-
-  const cam = document.querySelector('#capture video');
-  if (!cam.videoWidth) return;
-
-  const c = el('canvas');
-  c.width = cam.videoWidth;
-  c.height = cam.videoHeight;
-
-  c.getContext('2d').drawImage(cam, 0, 0);
-
-  shot = c.toDataURL('image/jpeg', .85);
-  $('shot').src = shot;
-
-  showCapture(true);
-}
-
-$('cap-shoot').onclick = shoot;
-
-$('cap-delay').onclick = () => {
-  let n = 3;
-  clearTimeout(delay);
-
-  (function tick() {
-    if (!n) return shoot();
-
-    $('cap-guide').textContent = `${n--}초 뒤 촬영합니다`;
-    delay = setTimeout(tick, 1000);
-  })();
-};
-
-$('cap-retake').onclick = () => showCapture(false);
 $('cap-close').onclick = closeCapture;
 
-/* ---------- 물체 인식 결과 처리 ---------- */
-
-// 백엔드 응답:
-// { object: "doll", alien: "으린효룡", score: 0.8 }
-
-async function showObject(pending) {
+// 서버 이벤트: { type: "object_detected", object: "stone", alien: "더럴모릉으르" }
+// alien 이 없으면 config.js 의 objects 표로 대체
+async function showObject(name, word) {
   const my = run;
 
   setBusy(true);
   closeCapture();
+  addMessage('system', '물체를 인식했습니다.');
 
   try {
-    const [result] = await Promise.all([
-      pending,
-      playVideo('peek'),
-    ]);
-
+    await playVideo('peek');           // 외계인이 물체를 들여다봄
     if (my !== run) return;
 
-    const name = result?.object;
-    const word = result?.alien;
-
     if (name && word) {
-      // 해당 물체 영상이 등록된 경우에만 재생
-      if (CONFIG.videos[name]) {
-        await playVideo(name);
-      }
-
+      if (CONFIG.videos[name]) await playVideo(name);   // 해당 물체 영상이 있을 때만
       if (my !== run) return;
 
-      // Python lang.py에서 변환한 외계어를 그대로 출력
       addMessage('alien', word);
-
       playVideo('idle');
     } else {
       react('curious');
@@ -676,24 +604,15 @@ async function showObject(pending) {
     }
   } catch (err) {
     console.warn(err);
-
     if (my !== run) return;
 
     playVideo('idle');
-    addMessage('system', '신호가 불안정합니다. 다시 보내 주세요.');
+    addMessage('system', '신호가 불안정합니다. 다시 시도해 주세요.');
   } finally {
     if (my === run) setBusy(false);
   }
 }
 
-$('cap-send').onclick = () => {
-  if (busy || !shot) return;
-
-  addMessage('system', '물체 사진을 보냈습니다.');
-  showObject(Api.recognize(shot));
-};
-
-// 서버 카메라 방식용 이벤트
 Api.onEvent(msg => {
   if (msg.type === 'gesture' && msg.gesture === 'heart') {
     heart();
@@ -701,21 +620,18 @@ Api.onEvent(msg => {
 
   if (
     msg.type === 'object_detected' &&
-    CONFIG.camera === 'server' &&
     stage === 'chat' &&
     !busy &&
-    !$('capture').hidden
+    !$('capture').hidden           // 인식 화면이 열려 있을 때만 반응
   ) {
-    showObject({
-      object: msg.object,
-      alien: msg.alien,
-    });
+    showObject(msg.object, msg.alien || CONFIG.objects[msg.object]);
   }
 });
 
 /* ---------- 5. 최종 미션 ---------- */
 
 function startDecode() {
+  if (stage === 'decode' || stage === 'ending') return;
   setStage('decode');
   closeCapture();
   closeSplit();
@@ -788,16 +704,6 @@ addEventListener('keydown', e => {
   }
 
   if (e.target.tagName === 'INPUT') return;
-
-  if (
-    e.code === 'Space' &&
-    !$('capture').hidden &&
-    !$('cap-live').hidden &&
-    stream
-  ) {
-    e.preventDefault();
-    shoot();
-  }
 
   if (e.key === 'h') heart();
 });

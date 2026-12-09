@@ -94,7 +94,6 @@
       <label>외계어</label>
       <div class="field out" id="practice-result" aria-live="polite"></div>
       <div class="actions">
-        <button id="btn-replay" class="dark" disabled>다시 보기</button>
         <button id="btn-to-chat" class="primary">바로 채팅 시작</button>
       </div>
     </div>
@@ -110,7 +109,7 @@
     <div id="log" aria-live="polite"></div>
     <button id="btn-dict" class="dark"><svg><use href="#i-book"/></svg>사전</button>
     <form id="chat-form">
-      <button type="button" id="btn-object"><svg><use href="#i-photo"/></svg>물체 전송</button>
+      <button type="button" id="btn-object"><svg><use href="#i-photo"/></svg>물체 인식</button>
       <input id="chat-input" maxlength="60" autocomplete="off" placeholder="외계어만 입력하세요" aria-label="외계어만 입력하세요">
       <button id="chat-send" class="primary">전송</button>
     </form>
@@ -124,20 +123,10 @@
 
     <div id="capture" hidden>
       <video class="me" autoplay playsinline muted></video>
-      <img id="shot" alt="찍은 사진" hidden>
       <button id="cap-close" class="round" aria-label="닫기">✕</button>
-      <b class="cap-title">물체 전송</b>
-      <p id="cap-guide"></p>
+      <b class="cap-title">물체 인식</b>
+      <p id="cap-guide">지금 화면에 물건을 보여주세요</p>
       <div id="finder"></div>
-      <div class="cap-bar" id="cap-live">
-        <button id="cap-delay" class="dark">3초 뒤 촬영</button>
-        <button id="cap-shoot" aria-label="촬영"></button>
-        <span><kbd>Space</kbd> 바로 촬영</span>
-      </div>
-      <div class="cap-bar" id="cap-done" hidden>
-        <button id="cap-retake" class="dark">다시 찍기</button>
-        <button id="cap-send" class="primary">외계인에게 보내기</button>
-      </div>
     </div>
   </section>
 

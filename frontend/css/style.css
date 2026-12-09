@@ -137,17 +137,13 @@ video.me{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;trans
 .half.mine{border-top:2px solid #4b7a3d}
 .tag{position:absolute;left:22px;top:18px;background:rgba(7,15,24,.87);border-radius:6px;padding:3px 10px;font-size:12px;font-weight:700}
 
-/* 물체 촬영 */
+/* 물체 인식 (서버 카메라가 인식, 웹은 안내만 표시) */
 #capture{position:absolute;inset:0;z-index:5;background:#0b1118}
-#capture>video,#shot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#shot{left:340px;top:150px;width:760px;height:475px;border-radius:18px;border:2px solid #cfe8c8;transform:scaleX(-1);z-index:1}
+#capture>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .round{position:absolute;left:40px;top:28px;width:46px;height:46px;border-radius:50%;background:rgba(19,19,18,.9);z-index:2}
 .cap-title{position:absolute;left:98px;top:40px;z-index:2}
-#cap-guide{position:absolute;top:100px;left:50%;transform:translateX(-50%);white-space:nowrap;background:rgba(19,19,18,.9);border-radius:10px;padding:8px 18px;font-size:15px;z-index:2}
+#cap-guide{position:absolute;top:100px;font-weight:700;left:50%;transform:translateX(-50%);white-space:nowrap;background:rgba(19,19,18,.9);border-radius:10px;padding:8px 18px;font-size:15px;z-index:2}
 #finder{position:absolute;left:476px;top:176px;width:488px;height:448px;--c:var(--green) 0 52px,transparent 0;background:linear-gradient(90deg,var(--c)) left top/100% 4px,linear-gradient(var(--c)) left top/4px 100%,linear-gradient(270deg,var(--c)) right top/100% 4px,linear-gradient(var(--c)) right top/4px 100%,linear-gradient(90deg,var(--c)) left bottom/100% 4px,linear-gradient(0deg,var(--c)) left bottom/4px 100%,linear-gradient(270deg,var(--c)) right bottom/100% 4px,linear-gradient(0deg,var(--c)) right bottom/4px 100%;background-repeat:no-repeat}
-.cap-bar{position:absolute;top:730px;left:0;width:100%;height:104px;display:flex;justify-content:center;align-items:center;gap:40px;z-index:2}
-#cap-shoot{width:92px;height:92px;border-radius:50%;background:var(--green);border:4px solid #fff;box-shadow:inset 0 0 0 8px #16210f}
-kbd{border:1px solid #666;border-radius:6px;padding:2px 10px;font:13px var(--mono)}
 
 /* 최종 미션 · 엔딩 */
 #s-decode h3{position:relative;font-size:28px;margin-top:270px}
