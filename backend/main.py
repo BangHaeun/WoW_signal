@@ -24,7 +24,10 @@ FRONTEND_DIR = BASE_DIR.parent / "frontend"
 detector = None
 
 OBJECT_NAMES = {
-    "doll": "인형",
+    "UFO": "우주선",
+    "alien": "외계인",
+    "egg": "알",
+    "shell": "조개",
 }
 
 
