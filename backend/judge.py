@@ -1,3 +1,18 @@
-# 판정: 사용자 외계어 문장 → 결과 + 외계인 대답
-# 서버: decode → LLM(Gemini) 판정 → 대답을 encode
-# LLM 실패 시 대체 판정
+"""Free chat: decode each whitespace-delimited alien segment."""
+from lang import decode, is_alien_word
+
+
+def judge_chat(text: str) -> dict:
+    words = []
+    translated = []
+    for segment in text.split():
+        correct = is_alien_word(segment)
+        words.append({"text": segment, "correct": correct})
+        translated.append(decode(segment) if correct else "???")
+
+    success = sum(w["correct"] for w in words)
+    total = len(words)
+    ratio = success / total if total else 0.0
+    result = "all_correct" if ratio == 1 else "partial" if success else "all_wrong"
+    return {"reply": " ".join(translated), "ratio": ratio,
+            "success": success, "total": total, "result": result, "words": words}

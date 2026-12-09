@@ -15,6 +15,7 @@ from pydantic import BaseModel
 
 from detector import DollDetector, get_roi
 from lang import encode
+from judge import judge_chat
 from mission import grade_mission
 
 
@@ -58,6 +59,11 @@ class ImageRequest(BaseModel):
 @app.post("/api/translate")
 def translate(data: TextRequest):
     return {"alien": encode(data.text)}
+
+
+@app.post("/api/judge")
+def judge(data: TextRequest):
+    return judge_chat(data.text)
 
 
 @app.post("/api/decode")
@@ -114,6 +120,26 @@ async def recognize(data: ImageRequest):
             "score": score,
         }
 
+    except (ValueError, base64.binascii.Error) as exc:
+        raise HTTPException(400, str(exc))
+
+
+@app.post("/api/heart")
+async def recognize_heart(data: ImageRequest):
+    if detector is None:
+        raise HTTPException(503, "Detector not ready")
+    try:
+        encoded = data.image.split(",", 1)[-1]
+        image_bytes = base64.b64decode(encoded, validate=True)
+        if len(image_bytes) > 10 * 1024 * 1024:
+            raise ValueError("Image too large")
+        image = cv2.imdecode(np.frombuffer(image_bytes, np.uint8), cv2.IMREAD_COLOR)
+        if image is None:
+            raise ValueError("Invalid image")
+        label, score = await run_in_threadpool(
+            detector.recognize, image, heart_only=True
+        )
+        return {"heart": label == "heart", "score": score}
     except (ValueError, base64.binascii.Error) as exc:
         raise HTTPException(400, str(exc))
 

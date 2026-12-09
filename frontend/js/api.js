@@ -20,6 +20,11 @@ const Api = (() => {
   }
 
   return {
+    recognizeHeart: image => post('/api/heart', { image }, 15000),
+
+    judge: text => CONFIG.mock
+      ? Promise.resolve(Mock.judge(text))
+      : post('/api/judge', { text }),
     judge: text => CONFIG.mock
       ? Promise.resolve(Mock.judge(text))
       : post('/api/judge', { text }),
