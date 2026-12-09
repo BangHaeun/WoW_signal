@@ -20,11 +20,8 @@ const Api = (() => {
   }
 
   return {
-    recognizeHeart: image => post('/api/heart', { image }, 15000),
+    recognize: image => post('/api/recognize', { image }, 15000),
 
-    judge: text => CONFIG.mock
-      ? Promise.resolve(Mock.judge(text))
-      : post('/api/judge', { text }),
     judge: text => CONFIG.mock
       ? Promise.resolve(Mock.judge(text))
       : post('/api/judge', { text }),
@@ -61,23 +58,6 @@ const Api = (() => {
         return;
       }
 
-      const connect = () => {
-        const ws = new WebSocket(
-          `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/events`
-        );
-
-        ws.onmessage = e => {
-          try {
-            handler(JSON.parse(e.data));
-          } catch (err) {
-            console.warn(err);
-          }
-        };
-
-        ws.onclose = () => setTimeout(connect, 2000);
-      };
-
-      connect();
     },
   };
 })();

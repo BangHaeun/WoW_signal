@@ -3,9 +3,8 @@ const params = new URLSearchParams(location.search);
 const FAST = params.has('fast');           // ?fast  : 리허설용 짧은 타이머
 const CONFIG = {
   mock: params.has('mock'),                // ?mock  : 서버 없이 테스트 (숫자 1~5 = 물체 인식)
-  // 카메라는 서버가 열고 인식함 → /ws/events 로 알림. 웹은 카메라를 열지 않음(충돌 방지)
-  // ?my-cam : '내 영상' 미리보기용으로만 브라우저 웹캠을 엶 (서버와 같은 카메라면 충돌할 수 있음)
-  myCam: params.has('my-cam'),
+  // 브라우저 웹캠을 물체 인식과 손하트 인식에 공유
+  myCam: !params.has('no-cam'),
   idleResetSec: 90,
   practiceSec: FAST ? 10 : 30,
   chatSec: FAST ? 40 : 300,

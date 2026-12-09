@@ -658,6 +658,7 @@ async function scanHeart(token) {
   ) {
     if (
       !busy &&
+      $('capture').hidden &&
       !videoEnd &&
       !heartPending &&
       Date.now() >= heartCooldownUntil &&
@@ -690,6 +691,7 @@ async function scanHeart(token) {
 
         if (
           busy ||
+          !$('capture').hidden ||
           videoEnd ||
           !stream?.getVideoTracks().some(
             t => t.enabled && t.readyState === 'live'
@@ -761,24 +763,64 @@ function heart() {
 
 /* ---------- 물체 인식 ---------- */
 
-// 서버에서 실시간 물체 인식
-// WebSocket으로 인식 결과 수신
+// 브라우저의 공유 웹캠에서 프레임을 추출해 기존 HTTP CLIP API로 전송
+let objectScan = 0;
+let objectPending = false;
 
 function closeCapture() {
+  objectScan++;
   $('capture').hidden = true;
+}
+
+async function scanObject(token) {
+  const cam = document.querySelector('#capture video.me');
+  const canvas = document.createElement('canvas');
+  const active = () => token === objectScan && stage === 'chat' && !$('capture').hidden;
+  const cameraReady = () => cam?.videoWidth && stream?.getVideoTracks().some(
+    t => t.enabled && t.readyState === 'live'
+  );
+
+  while (active()) {
+    if (!busy && !objectPending && cameraReady()) {
+      objectPending = true;
+      try {
+        $('cap-guide').textContent = '지금 화면에 물건을 보여주세요';
+        canvas.width = Math.min(640, cam.videoWidth);
+        canvas.height = Math.round(canvas.width * cam.videoHeight / cam.videoWidth);
+        canvas.getContext('2d').drawImage(cam, 0, 0, canvas.width, canvas.height);
+        const result = await Api.recognize(canvas.toDataURL('image/jpeg', .85));
+        if (!active()) return;
+        console.log('[Object]', result);
+        if (!busy && cameraReady() && result?.object && result?.alien) {
+          await showObject(result.object, result.alien);
+          return;
+        }
+      } catch (err) {
+        if (!active()) return;
+        console.warn('[Object] 인식 오류:', err);
+        $('cap-guide').textContent = '신호가 불안정합니다. 다시 시도 중…';
+      } finally {
+        objectPending = false;
+      }
+    } else if (!cameraReady()) {
+      $('cap-guide').textContent = '웹캠을 사용할 수 없습니다. 카메라를 확인해 주세요.';
+    }
+    await sleep(1000);
+  }
 }
 
 $('btn-object').onclick = () => {
   if (busy) return;
-
   $('dict').hidden = true;
   $('capture').hidden = false;
+  $('cap-guide').textContent = '지금 화면에 물건을 보여주세요';
   document.activeElement.blur();
+  if (!CONFIG.mock) scanObject(++objectScan);
 };
 
 $('cap-close').onclick = closeCapture;
 
-// 서버에서 받은 물체 인식 결과 처리
+// 물체 인식 결과 처리
 async function showObject(name, word) {
   const my = run;
 
@@ -819,7 +861,7 @@ async function showObject(name, word) {
   }
 }
 
-// WebSocket 이벤트 처리
+// Mock 테스트용 키보드 이벤트 처리
 Api.onEvent(msg => {
   if (msg.type === 'gesture' && msg.gesture === 'heart') {
     heart();
