@@ -111,7 +111,7 @@
     <button id="btn-dict" class="dark"><svg><use href="#i-book"/></svg>사전</button>
     <form id="chat-form">
       <button type="button" id="btn-object"><svg><use href="#i-photo"/></svg>물체 전송</button>
-      <input id="chat-input" maxlength="60" autocomplete="off" placeholder="외계어를 입력하세요" aria-label="외계어 입력">
+      <input id="chat-input" maxlength="60" autocomplete="off" placeholder="외계어만 입력하세요" aria-label="외계어만 입력하세요">
       <button id="chat-send" class="primary">전송</button>
     </form>
     <div class="calls"></div>
@@ -165,6 +165,7 @@
   <aside id="dict" hidden>
     <header><b>외계어 사전</b><button id="dict-close" aria-label="사전 닫기">✕</button></header>
     <ul id="dict-list"></ul>
+    <form id="dict-add"><input id="dict-new" maxlength="20" autocomplete="off" placeholder="단어 직접 기록하기" aria-label="단어 직접 기록"><button class="key">추가</button></form>
   </aside>
 </main>
 

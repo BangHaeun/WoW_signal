@@ -207,6 +207,7 @@ let videoEnd = null;
 
 function playVideo(key) {
   videoEnd?.();
+  if (!CONFIG.videos[key]) return Promise.resolve();   // 예: idle 없음 → 마지막 프레임 유지
   const { src, label } = CONFIG.videos[key];
   const loop = key === 'idle';
   video.hidden = true;                 // 파일이 없으면 배경 이미지가 보임
@@ -287,6 +288,15 @@ function register(sentence) {
   });
 }
 
+$('dict-add').onsubmit = e => {
+  e.preventDefault();
+  const word = $('dict-new').value.trim().replace(/[^\p{L}\p{N}]/gu, '');
+  if (!word) return;
+  register(word);
+  dict.get(word).focus();
+  $('dict-new').value = '';
+};
+
 const toggleDict = () => { $('dict').hidden = !$('dict').hidden; };
 $('btn-dict').onclick = $('btn-dict2').onclick = toggleDict;
 $('dict-close').onclick = toggleDict;
@@ -299,11 +309,16 @@ function setBusy(value) {
 function startChat() {
   if (stage !== 'practice') return;
   setStage('chat');
-  setBusy(false);
-  playVideo('idle');
-  addMessage('alien', CONFIG.greeting);
-  $('chat-input').focus();
+  setBusy(true);                       // 인트로 영상 동안 입력 잠금
+  const my = run;
   countdown(CONFIG.chatSec, $('chat-timer'), startDecode);
+  playVideo('intro').then(() => {
+    if (my !== run) return;
+    setBusy(false);
+    playVideo('idle');
+    addMessage('alien', CONFIG.greeting);
+    $('chat-input').focus();
+  });
 }
 
 $('chat-form').onsubmit = async e => {
@@ -317,6 +332,7 @@ $('chat-form').onsubmit = async e => {
   try {
     const { result, words, reply } = await Api.judge(text);
     if (my !== run) return;
+    register(words.filter(w => w.correct).map(w => w.text).join(' '));   // 대화에 등장한 단어 기록
     if (result === 'all_correct') {
       react('happy');
       addMessage('alien', reply);
@@ -444,7 +460,6 @@ function startDecode() {
   closeSplit();
   video.pause();
   $('final-message').textContent = CONFIG.finalMessage;
-  register(CONFIG.finalMessage);
   $('decode-input').focus();
   countdown(CONFIG.decodeSec, $('decode-timer'), () => finish(''));
 }

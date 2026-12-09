@@ -9,7 +9,7 @@ frontend/ 에서 `python -m http.server 8000` → http://localhost:8000/?mock&fa
 - Shift+Esc: 처음부터
 
 ## 영상
-`videos/` 에 idle, curious, happy, surprised, heart, peek, stone, earth, flower, fire, rocket (.mp4)
+`videos/` 에 intro(채팅 시작), scratch(모를 때), surprise(맞게 썼을 때), stare(물체 인식 중)가 들어 있음. heart, stone, earth, flower, fire, rocket 은 추후 추가 (매핑은 js/config.js)
 영상은 음소거로 재생됩니다.
 
 ## 서버 담당자용 API 약속 (제안)
