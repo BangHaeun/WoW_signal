@@ -766,6 +766,7 @@ function heart() {
 // 브라우저의 공유 웹캠에서 프레임을 추출해 기존 HTTP CLIP API로 전송
 let objectScan = 0;
 let objectPending = false;
+const OBJECT_CONFIRM_HITS = 3;
 
 function closeCapture() {
   objectScan++;
@@ -780,6 +781,8 @@ async function scanObject(token) {
     t => t.enabled && t.readyState === 'live'
   );
 
+  let candidate = null;
+  let hits = 0;
   while (active()) {
     if (!busy && !objectPending && cameraReady()) {
       objectPending = true;
@@ -792,17 +795,29 @@ async function scanObject(token) {
         if (!active()) return;
         console.log('[Object]', result);
         if (!busy && cameraReady() && result?.object && result?.alien) {
-          await showObject(result.object, result.alien);
-          return;
+          hits = candidate === result.object ? hits + 1 : 1;
+          candidate = result.object;
+          console.log('[Object] confirmation:', candidate, hits, '/', OBJECT_CONFIRM_HITS);
+          if (hits >= OBJECT_CONFIRM_HITS) {
+            await showObject(result.object, result.alien);
+            return;
+          }
+        } else {
+          candidate = null;
+          hits = 0;
         }
       } catch (err) {
         if (!active()) return;
+        candidate = null;
+        hits = 0;
         console.warn('[Object] 인식 오류:', err);
         $('cap-guide').textContent = '신호가 불안정합니다. 다시 시도 중…';
       } finally {
         objectPending = false;
       }
     } else if (!cameraReady()) {
+      candidate = null;
+      hits = 0;
       $('cap-guide').textContent = '웹캠을 사용할 수 없습니다. 카메라를 확인해 주세요.';
     }
     await sleep(1000);

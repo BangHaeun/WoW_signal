@@ -17,7 +17,7 @@ REFERENCE_DIR = BASE_DIR / "references"
 MODEL_NAME = "openai/clip-vit-base-patch32"
 
 # 테스트용 초기값. 실제 웹캠 결과를 보고 조정할 것.
-THRESHOLD = 0.75
+THRESHOLD = 0.65
 
 # 웹캠 중앙 인식 영역의 크기
 ROI_RATIO = 0.65
