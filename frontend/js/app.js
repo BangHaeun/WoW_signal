@@ -572,19 +572,11 @@ const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
 
 function runTutorial() {
   const my = run;
-  const { intro, steps } = CONFIG.tutorial;
+  const { steps } = CONFIG.tutorial;
   const spot = $('tut-spot');
   const tip = $('tut-tip');
   const num = $('tut-num');
-  let i = -1;   // -1 = 외계인 인사 화면
-
-  // 외계인 인사 아래에 안내 말풍선 (figma T0)
-  const card = el('div', 'msg tut');
-  const bubble = el('div', 'bubble');
-  bubble.append(el('b', '', intro.title), el('span', '', intro.desc));
-  card.append(bubble);
-  $('log').append(card);
-  $('log').scrollTop = $('log').scrollHeight;
+  let i = 0;   // 클릭 없이 바로 1단계부터 시작
 
   $('chat-input').blur();
   $('tutorial').hidden = false;
@@ -592,7 +584,6 @@ function runTutorial() {
   return new Promise(resolve => {
     const end = () => {
       $('tutorial').hidden = true;
-      card.remove();
       resolve();
     };
 
