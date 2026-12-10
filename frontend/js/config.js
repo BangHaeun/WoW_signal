@@ -18,24 +18,24 @@ const CONFIG = {
   notUnderstood: '?',
   finalMessage: '부륵 뇨룐 다르 아라르르니린 즈르가라오르소로 즈륵조롭 무룬누루고르 더를 고롯으르두루.',
   // videos/ 폴더에 같은 이름으로 넣으면 자동 재생. 파일이 없으면 대체 문구 표시
-  // idle(대기)은 반복 재생됨. 대화 입력을 기다리는 동안 stare 가 계속 돎
+  // idle(대기)은 반복 재생됨. 대화 입력을 기다리는 동안·물체 인식 화면 우측 하단 외계인 캠에서 stare 가 계속 돎
   videos: {
     intro:     { src: 'videos/intro.mp4',     label: '연결 확인 (인트로)' },
     curious:   { src: 'videos/scratch.mp4',   label: '관찰하며 머리를 긁적임' },   // 외계어가 아닐 때, 모르는 물체
     surprised: { src: 'videos/surprise.mp4',  label: '놀라며 반가워함' },           // 외계어를 일부 맞게 썼을 때
     happy:     { src: 'videos/reaction.mp4',  label: '대화 중간 리액션' },          // 외계어를 모두 맞게 썼을 때
     idle:      { src: 'videos/stare.mp4',     label: '빤히 쳐다봄(대기)' },         // 채팅 입력을 기다리는 동안 반복
-    peek:      { src: 'videos/stare.mp4',     label: '빤히 쳐다봄' },               // 물체를 인식하는 동안
-    heart:     { src: 'videos/heart.mp4',     label: '손하트' },
-    stone:     { src: 'videos/stone.mp4',     label: '돌을 주워 와서 보여줌' },
-    earth:     { src: 'videos/earth.mp4',     label: '저 멀리 지구를 보여줌' },
-    flower:    { src: 'videos/flower.mp4',    label: '외계의 꽃을 보여줌' },
-    fire:      { src: 'videos/fire.mp4',      label: '불쇼' },
-    rocket:    { src: 'videos/rocket.mp4',    label: '거대한 우주선을 보여줌' },
+    heart:     { src: 'videos/heart.mp4',     label: '손하트에 반응' },             // 2분할 화면에서 손하트 인식 시
+    // 물체 인식 완료 후 채팅 화면으로 돌아오면 재생. 키 = backend 인식 라벨(references/ 폴더 이름)
+    UFO:       { src: 'videos/object_ufo.mp4',   label: '우주선을 보고 반응' },
+    alien:     { src: 'videos/object_alien.mp4', label: '외계인(인형)을 보고 반응' },
+    egg:       { src: 'videos/object_egg.mp4',   label: '알을 보고 반응' },
+    shell:     { src: 'videos/object_shell.mp4', label: '조개를 보고 반응' },
   },
-  objects: { stone: '더럴모릉으르', earth: '즈르가라', flower: '꺼렃', fire: '바랄', rocket: '러러코릇' },
+  // backend 가 alien 을 안 줄 때(mock 등) 쓰는 외계어 (lang.encode 결과와 동일)
+  objects: { UFO: '아라자라소론', alien: '오리겨리으른', egg: '우룰', shell: '저러가리' },
   // 물체 인식 완료 화면에 표시할 한국어 이름
-  objectNames: { stone: '돌멩이', earth: '지구', flower: '꽃', fire: '불', rocket: '로켓' },
+  objectNames: { UFO: '우주선', alien: '외계인', egg: '알', shell: '조개' },
   // 튜토리얼 문구 (target: 하이라이트할 버튼, place/align: 말풍선 위치)
   tutorial: {
     intro: { title: '외계인이 인사를 건넸어요!', desc: '지금부터 통화에 쓰는 기능 5개를 하나씩 알려 드릴게요.' },

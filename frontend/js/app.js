@@ -698,162 +698,52 @@ $('chat-form').onsubmit = async e => {
 
 /* ---------- 내 영상 및 손하트 인식 ---------- */
 
+// 웹캠 현재 프레임을 JPEG(Base64)로 추출 (물체 인식·손하트 인식 공용)
+function grabFrame(cam, canvas) {
+  canvas.width = Math.min(640, cam.videoWidth);
+  canvas.height = Math.round(canvas.width * cam.videoHeight / cam.videoWidth);
+  canvas.getContext('2d').drawImage(cam, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/jpeg', .85);
+}
+
 let heartScan = 0;
 let heartPending = false;
 let heartCooldownUntil = 0;
+const HEART_CONFIRM_HITS = 2;   // 연속 N번 하트로 판정돼야 영상 재생
+const HEART_INTERVAL_MS = 700;
 
-let hands = null;
-let handLandmarks = [];
-
-// MediaPipe 초기화
-function initHands() {
-  if (hands) return true;
-
-  if (typeof Hands === 'undefined') {
-    console.warn('[Heart] MediaPipe 로딩 실패');
-    return false;
-  }
-
-  try {
-    hands = new Hands({
-      locateFile: file =>
-        `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${file}`
-    });
-
-    hands.setOptions({
-      maxNumHands: 2,
-      modelComplexity: 0,
-      minDetectionConfidence: 0.5,
-      minTrackingConfidence: 0.5
-    });
-
-    hands.onResults(results => {
-      handLandmarks = results.multiHandLandmarks || [];
-    });
-
-    console.log('[Heart] MediaPipe 초기화 완료');
-    return true;
-
-  } catch (err) {
-    hands = null;
-    console.warn('[Heart] 초기화 오류:', err);
-    return false;
-  }
-}
-
-// 양손 하트 판정
-function isTwoHandHeart(landmarks, cam) {
-  if (landmarks.length !== 2) return false;
-
-  const [a, b] = landmarks;
-
-  const dist = (p, q) => Math.hypot(
-    (p.x - q.x) * cam.videoWidth,
-    (p.y - q.y) * cam.videoHeight
-  );
-
-  const palm = (
-    dist(a[0], a[9]) +
-    dist(b[0], b[9])
-  ) / 2;
-
-  if (!palm) return false;
-
-  const indexRatio = dist(a[8], b[8]) / palm;
-  const thumbRatio = dist(a[4], b[4]) / palm;
-
-  const indexY = (a[8].y + b[8].y) / 2;
-  const thumbY = (a[4].y + b[4].y) / 2;
-
-  const heightRatio =
-    (thumbY - indexY) * cam.videoHeight / palm;
-
-  const detected =
-    indexRatio < 0.4 &&
-    thumbRatio < 0.4 &&
-    heightRatio > 0.5;
-
-  console.log('[Heart Detail]', {
-    indexRatio: indexRatio.toFixed(3),
-    thumbRatio: thumbRatio.toFixed(3),
-    heightRatio: heightRatio.toFixed(3),
-    detected
-  });
-
-  return detected;
-}
-
-// 분할 화면에서만 손하트 인식
+// 분할 화면이 열려 있는 동안에만 서버(POST /api/heart)에 프레임을 보내 손하트 인식
 async function scanHeart(token) {
-  if (!initHands()) return;
+  const cam = document.querySelector('#split video.me');
+  const canvas = document.createElement('canvas');
+  const active = () => token === heartScan && stage === 'chat' && !$('split').hidden;
+  const cameraReady = () => cam?.videoWidth && stream?.getVideoTracks().some(
+    t => t.enabled && t.readyState === 'live'
+  );
+  // 채팅 응답·물체 인식·다른 영상 재생 중에는 판정하지 않음
+  const free = () => !busy && $('capture').hidden && !videoEnd;
 
   let hits = 0;
-  let latched = false;
+  let latched = false;   // 하트를 풀었다가 다시 만들 때까지 재발동 방지
 
-  const cam = document.querySelector('#split video.me');
-
-  console.log('[Heart] 인식 시작');
-
-  while (
-    token === heartScan &&
-    stage === 'chat' &&
-    !$('split').hidden
-  ) {
-    if (
-      !busy &&
-      $('capture').hidden &&
-      !videoEnd &&
-      !heartPending &&
-      Date.now() >= heartCooldownUntil &&
-      cam?.videoWidth &&
-      stream?.getVideoTracks().some(
-        t => t.enabled && t.readyState === 'live'
-      )
-    ) {
+  while (active()) {
+    if (free() && !heartPending && Date.now() >= heartCooldownUntil && cameraReady()) {
       heartPending = true;
 
       try {
-        handLandmarks = [];
+        const result = await Api.heart(grabFrame(cam, canvas));
+        if (!active()) return;
 
-        await hands.send({ image: cam });
-
-        if (
-          token !== heartScan ||
-          stage !== 'chat' ||
-          $('split').hidden
-        ) return;
-
-        const detected = isTwoHandHeart(handLandmarks, cam);
-
-        console.log(
-          '[Heart]',
-          '감지된 손:', handLandmarks.length,
-          '손하트 여부:', detected,
-          '연속 인식:', hits
-        );
-
-        if (
-          busy ||
-          !$('capture').hidden ||
-          videoEnd ||
-          !stream?.getVideoTracks().some(
-            t => t.enabled && t.readyState === 'live'
-          )
-        ) {
+        if (!free() || !cameraReady()) {
           hits = 0;
-
-        } else if (!detected) {
+        } else if (!result?.heart) {
           hits = 0;
           latched = false;
-
-        } else if (!latched && ++hits >= 2) {
+        } else if (!latched && ++hits >= HEART_CONFIRM_HITS) {
           latched = true;
           hits = 0;
-
-          console.log('[Heart] 손하트 인식 성공! 영상 재생');
-
+          console.log('[Heart] 손하트 인식:', result.score);
           await heart();
-
           heartCooldownUntil = Date.now() + 5000;
         }
 
@@ -869,10 +759,8 @@ async function scanHeart(token) {
       hits = 0;
     }
 
-    await sleep(500);
+    await sleep(HEART_INTERVAL_MS);
   }
-
-  console.log('[Heart] 인식 종료');
 }
 
 // 분할 화면 열기
@@ -911,7 +799,21 @@ let objectScan = 0;
 let objectPending = false;
 const OBJECT_CONFIRM_HITS = 3;
 
+// 우측 하단 외계인 캠: 물체 인식 화면이 열려 있는 동안 stare 영상 반복
+const capAlien = $('cap-alien-video');
+
+function playCapAlien(on) {
+  if (on) {
+    const src = CONFIG.videos.idle.src;
+    if (!capAlien.src.endsWith(src)) capAlien.src = src;
+    capAlien.play().catch(() => {});
+  } else {
+    capAlien.pause();
+  }
+}
+
 function closeCapture() {
+  playCapAlien(false);
   objectScan++;
   $('capture').hidden = true;
   $('capture').classList.remove('done');
@@ -957,10 +859,7 @@ async function scanObject(token) {
       objectPending = true;
       try {
         $('cap-guide').textContent = '지금 화면에 물건을 보여주세요';
-        canvas.width = Math.min(640, cam.videoWidth);
-        canvas.height = Math.round(canvas.width * cam.videoHeight / cam.videoWidth);
-        canvas.getContext('2d').drawImage(cam, 0, 0, canvas.width, canvas.height);
-        const result = await Api.recognize(canvas.toDataURL('image/jpeg', .85));
+        const result = await Api.recognize(grabFrame(cam, canvas));
         if (!active()) return;
         console.log('[Object]', result);
         if (!busy && cameraReady() && result?.object && result?.alien) {
@@ -1003,6 +902,7 @@ $('btn-object').onclick = () => {
   $('capture').classList.remove('done');
   $('capture').hidden = false;
   $('cap-guide').textContent = '지금 화면에 물건을 보여주세요';
+  playCapAlien(true);
   document.activeElement.blur();
   if (!CONFIG.mock) scanObject(++objectScan);
 };
@@ -1025,14 +925,9 @@ async function showObject(name, word, confidence) {
   addMessage('system', '물체를 인식했습니다.');
 
   try {
-    await playVideo('peek');
-
-    if (my !== run) return;
-
     if (name && word) {
-      if (CONFIG.videos[name]) {
-        await playVideo(name);
-      }
+      // 물체별 반응 영상 (CONFIG.videos[물체 이름])
+      await playVideo(name);
 
       if (my !== run) return;
 
