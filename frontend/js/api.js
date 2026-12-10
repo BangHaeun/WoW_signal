@@ -52,6 +52,7 @@ const Api = (() => {
               type: 'object_detected',
               object: name,
               alien: CONFIG.objects[name],
+              confidence: 0.96,
             });
           }
         });

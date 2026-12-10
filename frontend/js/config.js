@@ -5,10 +5,13 @@ const CONFIG = {
   mock: params.has('mock'),                // ?mock  : 서버 없이 테스트 (숫자 1~5 = 물체 인식)
   // 브라우저 웹캠을 물체 인식과 손하트 인식에 공유
   myCam: !params.has('no-cam'),
+  // ?no-tutorial : 튜토리얼 건너뛰기 (리허설용)
+  tutorialOn: !params.has('no-tutorial'),
   idleResetSec: 90,
   practiceSec: FAST ? 10 : 30,
   chatSec: FAST ? 40 : 300,
   decodeSec: 30,
+  recognizedHoldMs: 2200,                  // 물체 인식 완료 표시를 유지하는 시간
   endingResetSec: 60,
   greeting: '우룬뇨룡',
   // 못 알아들었을 때 외계인의 말풍선
@@ -31,4 +34,17 @@ const CONFIG = {
     rocket:    { src: 'videos/rocket.mp4',    label: '거대한 우주선을 보여줌' },
   },
   objects: { stone: '더럴모릉으르', earth: '즈르가라', flower: '꺼렃', fire: '바랄', rocket: '러러코릇' },
+  // 물체 인식 완료 화면에 표시할 한국어 이름
+  objectNames: { stone: '돌멩이', earth: '지구', flower: '꽃', fire: '불', rocket: '로켓' },
+  // 튜토리얼 문구 (target: 하이라이트할 버튼, place/align: 말풍선 위치)
+  tutorial: {
+    intro: { title: '외계인이 인사를 건넸어요!', desc: '지금부터 통화에 쓰는 기능 5개를 하나씩 알려 드릴게요.' },
+    steps: [
+      { target: 'input',  place: 'top',   align: 'left',  title: '대화창에 외계어를 입력해요', desc: '외계어를 쓰고 전송을 누르면 외계인에게 말을 걸 수 있어요.' },
+      { target: 'object', place: 'top',   align: 'left',  title: '물체를 보여 줘요', desc: '웹캠 앞에 물건을 들어 보이면 외계인이 알아보고, 물체의 이름을 외계어로 말해줘요.' },
+      { target: 'dict',   place: 'top',   align: 'right', title: '사전을 열어 보세요', desc: '대화를 통해 알게 된 외계어가 자동으로 쌓여요. 외계어 뜻을 추측해 적어보고, 외계어 규칙을 파악해 보세요.' },
+      { target: 'myview', place: 'left',                  title: '내 화면이에요', desc: '웹캠에 비친 내 모습이에요. 누르면 외계인과 나를 크게 나란히 볼 수 있어요.' },
+      { target: 'end',    place: 'right',                 title: '통화를 끊을 수 있어요', desc: '채팅 중 누르면 통화가 끝나고, 외계인의 최종 미션으로 넘어가요.' },
+    ],
+  },
 };

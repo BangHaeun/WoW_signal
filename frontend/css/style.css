@@ -141,15 +141,41 @@ video.me{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;trans
 #capture{position:absolute;inset:0;z-index:5;background:#0b1118}
 #capture>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .round{position:absolute;left:40px;top:28px;width:46px;height:46px;border-radius:50%;background:rgba(19,19,18,.9);z-index:2}
-.cap-title{position:absolute;left:98px;top:40px;z-index:2}
+#cap-chip{position:absolute;left:98px;top:28px;height:46px;z-index:2;display:flex;align-items:center;gap:10px;padding:0 16px 0 12px;background:rgba(19,19,18,.9);border:1px solid rgba(255,255,255,.1);border-radius:12px;text-align:left}
+#cap-chip svg{color:var(--green)}
+#cap-chip b{display:block;font-size:15px;line-height:18px}
+#cap-chip small{display:flex;align-items:center;gap:5px;font-size:11px;line-height:14px;color:var(--dim)}
+#cap-chip small i{width:6px;height:6px;border-radius:50%;background:currentColor}
+#capture.done #cap-chip small{color:var(--green)}
+.cap-dim{position:absolute;inset:0;background:rgba(5,10,20,0);transition:background .3s}
+#capture.done .cap-dim{background:rgba(5,10,20,.42)}
+#capture:not(.done) .done-only{display:none}
+#capture.done #cap-guide{display:none}
+#capture.done #finder{border-radius:6px;box-shadow:inset 0 0 0 2px var(--green),0 0 28px rgba(140,224,112,.3)}
+#cap-label{position:absolute;left:-3px;bottom:calc(100% + 10px);display:flex;align-items:center;gap:8px;white-space:nowrap;padding:6px 14px 6px 8px;background:rgba(16,34,16,.92);border:1px solid rgba(140,224,112,.45);border-radius:9px;font-size:16px}
+#cap-label em{font-style:normal;color:var(--dim);font-size:14px;padding-left:9px;border-left:1px solid #555}
+#cap-label em:empty{display:none}
+#cap-toast i,#cap-label i{width:20px;height:20px;border-radius:50%;background:var(--green);color:#061b19;font:900 12px/20px var(--mono);font-style:normal;text-align:center;flex:none}
+#cap-toast{position:absolute;left:476px;top:742px;z-index:2;display:flex;align-items:center;gap:10px;height:50px;padding:0 24px 0 16px;background:rgba(19,19,18,.92);border:1px solid #444;border-radius:12px;font-size:16px;font-weight:700}
+#cap-link{position:absolute;left:0;top:0;width:1440px;height:900px;pointer-events:none;stroke:var(--green);stroke-width:2;stroke-dasharray:5 6;fill:none}
+#cap-link circle{fill:var(--green);stroke:none}
+#cap-alien{position:absolute;left:979px;top:539px;width:423px;height:282px;z-index:2;border:2px solid #b5f59d;border-radius:16px;overflow:hidden;background:url(../assets/alien-bg.png) center 30%/cover,radial-gradient(circle at 70% 40%,#3b6a86,#1a2c46 55%,#060a14);box-shadow:0 0 36px rgba(140,224,112,.3)}
+#cap-alien .tag{display:flex;align-items:center;gap:6px;left:14px;top:14px}
+#cap-alien .tag i{width:6px;height:6px;border-radius:50%;background:var(--green)}
+#cap-word{position:absolute;left:14px;bottom:18px;max-width:380px;background:var(--green);color:#06210f;font-size:19px;font-weight:900;padding:7px 16px;border-radius:14px 14px 14px 3px;text-align:left;overflow-wrap:anywhere}
 #cap-guide{position:absolute;top:100px;font-weight:700;left:50%;transform:translateX(-50%);white-space:nowrap;background:rgba(19,19,18,.9);border-radius:10px;padding:8px 18px;font-size:15px;z-index:2}
 #finder{position:absolute;left:476px;top:176px;width:488px;height:448px;--c:var(--green) 0 52px,transparent 0;background:linear-gradient(90deg,var(--c)) left top/100% 4px,linear-gradient(var(--c)) left top/4px 100%,linear-gradient(270deg,var(--c)) right top/100% 4px,linear-gradient(var(--c)) right top/4px 100%,linear-gradient(90deg,var(--c)) left bottom/100% 4px,linear-gradient(0deg,var(--c)) left bottom/4px 100%,linear-gradient(270deg,var(--c)) right bottom/100% 4px,linear-gradient(0deg,var(--c)) right bottom/4px 100%;background-repeat:no-repeat}
 
 /* 최종 미션 · 엔딩 */
-#s-decode h3{position:relative;font-size:28px;margin-top:270px}
-.signal{position:relative;width:1020px;background:rgba(35,60,28,.85);border-radius:14px;padding:22px 28px;margin-top:56px;font-size:21px;font-weight:700;color:#d9ffd0}
-#decode-form{width:1020px;margin-top:34px}
-#btn-dict2{position:absolute;right:40px;top:24px}
+#decode-main{position:absolute;left:160px;top:296px;width:1120px;display:flex;flex-direction:column;transition:transform .35s ease}
+#s-decode.dict-open #decode-main{transform:translateY(-180px)}
+#s-decode h3{font-size:30px;line-height:36px;text-shadow:0 0 14px #000}
+.signal{width:100%;min-height:85px;display:flex;align-items:center;justify-content:center;background:rgba(26,45,20,.84);border-radius:14px;margin-top:78px;padding:16px 28px;font-size:22px;line-height:34px;font-weight:500;color:#e1ffd8}
+#decode-form{width:100%;height:68px;margin-top:38px;padding:9px 10px 9px 22px;border-radius:18px;background:rgba(16,16,16,.86);border-color:#555}
+#decode-form input{font-size:17px}
+#decode-form input::placeholder{color:#9a9a9a}
+#decode-form .primary{height:50px;width:115px;padding:0;border-radius:12px;font-size:16px}
+#btn-dict2{align-self:flex-end;margin-top:13px;height:32px;padding:0 14px;font-size:13px;background:rgba(19,32,48,.92);border-color:#34475c;border-radius:8px}
 #s-ending{justify-content:center;gap:24px;padding:0 120px}
 #s-ending>*{position:relative}
 #s-ending>.alien-art{position:absolute}
@@ -163,3 +189,42 @@ video.me{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;trans
 
 #dict-add{display:flex;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid #3d4a38}
 #dict-add input{flex:1;min-width:0;background:#222;border:1px solid #3a3a3a;border-radius:8px;padding:7px 10px;outline:0}
+
+/* 최종 미션 사전 (06-1) */
+#dict.final{left:360px;right:auto;top:479px;width:720px;max-height:416px;padding:20px 20px 18px;background:rgba(24,24,24,.96);border-color:#454545}
+#dict.final header{align-items:center;height:47px;padding-bottom:14px;margin-bottom:21px;border-bottom:1px solid #3a3a3a}
+#dict.final header b{font-size:18px}
+#dict.final #dict-close{width:32px;height:32px;border:1px solid #555;border-radius:50%;display:grid;place-items:center;font-size:14px}
+#dict.final #dict-add{display:none}
+#dict.final li{height:36px;padding:0;margin-bottom:17px;gap:8px;font-size:15px}
+#dict.final li span{width:126px}
+#dict.final li input{height:36px;padding:0 14px;font-size:15px;background:#222;border:1px solid #3a3a3a;border-radius:8px}
+#dict.final li input:not(:placeholder-shown){background:#1b2a13;border-color:#3f6330}
+#dict.final li input:focus{background:#0a0e12;border-color:var(--green);outline:0}
+
+/* 튜토리얼 */
+.timer.paused{opacity:.45}
+.msg.tut{max-width:none}
+.msg.tut .bubble b{display:block;font-size:18px;line-height:26px}
+.msg.tut .bubble span{display:block;font-size:14px;line-height:21px}
+#tutorial{position:absolute;inset:0;z-index:9;text-align:left}
+#tut-spot{position:absolute;z-index:1;border-radius:14px;box-shadow:0 0 0 2400px rgba(3,8,16,.62);transition:left .3s,top .3s,width .3s,height .3s;pointer-events:none}
+#tut-spot::after{content:"";position:absolute;inset:0;border-radius:inherit;border:2px solid var(--green);box-shadow:0 0 0 5px rgba(140,224,112,.22),0 0 24px rgba(140,224,112,.5)}
+#tut-bar{position:absolute;left:40px;top:28px;height:54px;z-index:3;display:flex;align-items:center;gap:14px;padding:0 8px;background:rgba(19,19,18,.92);border:1px solid #3d3d3b;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+#tut-skip{height:36px;padding:0 14px;border:1px solid #555;border-radius:8px;background:#2a2a28;color:#ddd;font-size:14px}
+#tut-dots{display:flex;gap:6px}
+#tut-dots i{width:8px;height:8px;border-radius:50%;background:#555}
+#tut-dots i.on{background:var(--green);box-shadow:0 0 6px var(--green)}
+#tut-count{font:500 13px var(--mono);color:#aaa}
+#tut-count:empty{display:none}
+#tut-next{height:36px;padding:0 16px;border-radius:9px;font-size:15px;display:inline-flex;align-items:center;gap:8px}
+#tut-next svg{width:16px;height:16px}
+#tut-num{position:absolute;z-index:2;width:26px;height:26px;border-radius:50%;background:var(--green);color:#06210f;font-weight:900;font-size:14px;display:grid;place-items:center;box-shadow:0 0 12px rgba(140,224,112,.6)}
+#tut-tip{position:absolute;z-index:2;width:420px;padding:11px 16px 12px;background:var(--green);color:#06210f;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.45)}
+#tut-tip b{display:block;font-size:18px;line-height:26px}
+#tut-tip #tut-desc{display:block;font-size:14px;line-height:21px}
+#tut-step{position:absolute;right:0;top:-24px;font:500 12px var(--mono);letter-spacing:.5px;color:rgba(255,255,255,.75)}
+#tut-tip::after{content:"";position:absolute;border:9px solid transparent}
+#tut-tip.down::after{top:100%;left:var(--tx,50%);margin-left:-9px;border-top-color:var(--green);border-bottom-width:0}
+#tut-tip.right::after{left:100%;top:var(--ty,50%);margin-top:-9px;border-left-color:var(--green);border-right-width:0}
+#tut-tip.left::after{right:100%;top:var(--ty,50%);margin-top:-9px;border-right-color:var(--green);border-left-width:0}

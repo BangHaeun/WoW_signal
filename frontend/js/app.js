@@ -24,8 +24,12 @@ function setStage(name) {
   all('.screen').forEach(s =>
     s.classList.toggle('active', s.id === `s-${name}`)
   );
-  $('dict').hidden = true;
+  closeDict();
 }
+
+const fmtTime = left =>
+  `${String(Math.floor(left / 60)).padStart(2, '0')}:` +
+  `${String(left % 60).padStart(2, '0')}`;
 
 function countdown(sec, el, done) {
   clearInterval(ticker);
@@ -33,9 +37,7 @@ function countdown(sec, el, done) {
 
   const tick = () => {
     const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
-    el.textContent =
-      `${String(Math.floor(left / 60)).padStart(2, '0')}:` +
-      `${String(left % 60).padStart(2, '0')}`;
+    el.textContent = fmtTime(left);
 
     if (!left) {
       clearInterval(ticker);
@@ -483,8 +485,19 @@ $('dict-add').onsubmit = e => {
   $('dict-new').value = '';
 };
 
+function closeDict() {
+  $('dict').hidden = true;
+  $('s-decode').classList.remove('dict-open');
+}
+
+// 최종 미션 화면에서는 사전이 화면 중앙 아래에 열리고 본문이 위로 올라감 (figma 06-1)
 const toggleDict = () => {
-  $('dict').hidden = !$('dict').hidden;
+  if (!$('dict').hidden) return closeDict();
+
+  const final = stage === 'decode';
+  $('dict').classList.toggle('final', final);
+  $('s-decode').classList.toggle('dict-open', final);
+  $('dict').hidden = false;
 };
 
 $('btn-dict').onclick = $('btn-dict2').onclick = toggleDict;
@@ -502,16 +515,146 @@ function startChat() {
   setBusy(true);
 
   const my = run;
+  const timer = $('chat-timer');
 
-  countdown(CONFIG.chatSec, $('chat-timer'), startDecode);
+  const startTimer = () => {
+    timer.classList.remove('paused');
+    countdown(CONFIG.chatSec, timer, startDecode);
+  };
 
-  playVideo('intro').then(() => {
+  // 튜토리얼 동안에는 타이머를 멈춰 두고, 끝나면 시작
+  timer.classList.toggle('paused', CONFIG.tutorialOn);
+
+  if (CONFIG.tutorialOn) timer.textContent = fmtTime(CONFIG.chatSec);
+  else startTimer();
+
+  playVideo('intro').then(async () => {
     if (my !== run) return;
 
-    setBusy(false);
     playVideo('idle');
     addMessage('alien', CONFIG.greeting);
+
+    if (CONFIG.tutorialOn) {
+      await runTutorial();
+      if (my !== run) return;
+      startTimer();
+    }
+
+    setBusy(false);
     $('chat-input').focus();
+  });
+}
+
+/* ---------- 튜토리얼 ---------- */
+
+// 하이라이트할 요소 (디자인 기준 1440x900 좌표로 환산해서 사용)
+const TUT_TARGETS = {
+  input: () => [$('chat-input'), $('chat-send')],
+  object: () => [$('btn-object')],
+  dict: () => [$('btn-dict')],
+  myview: () => [$('my-view')],
+  end: () => [document.querySelector('#s-chat .end-call')],
+};
+
+function designRect(els) {
+  const app = $('app').getBoundingClientRect();
+  const k = app.width / 1440;
+  const rects = els.map(e => e.getBoundingClientRect());
+  const l = Math.min(...rects.map(r => r.left));
+  const t = Math.min(...rects.map(r => r.top));
+  const r = Math.max(...rects.map(r => r.right));
+  const b = Math.max(...rects.map(r => r.bottom));
+
+  return { x: (l - app.left) / k, y: (t - app.top) / k, w: (r - l) / k, h: (b - t) / k };
+}
+
+const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+
+function runTutorial() {
+  const my = run;
+  const { intro, steps } = CONFIG.tutorial;
+  const spot = $('tut-spot');
+  const tip = $('tut-tip');
+  const num = $('tut-num');
+  let i = -1;   // -1 = 외계인 인사 화면
+
+  // 외계인 인사 아래에 안내 말풍선 (figma T0)
+  const card = el('div', 'msg tut');
+  const bubble = el('div', 'bubble');
+  bubble.append(el('b', '', intro.title), el('span', '', intro.desc));
+  card.append(bubble);
+  $('log').append(card);
+  $('log').scrollTop = $('log').scrollHeight;
+
+  $('chat-input').blur();
+  $('tutorial').hidden = false;
+
+  return new Promise(resolve => {
+    const end = () => {
+      $('tutorial').hidden = true;
+      card.remove();
+      resolve();
+    };
+
+    const render = () => {
+      if (my !== run) return end();
+
+      const first = i < 0;
+      const last = i === steps.length - 1;
+
+      $('tut-dots').innerHTML = steps.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('');
+      $('tut-count').textContent = first ? '' : `${i + 1} / ${steps.length}`;
+      $('tut-next').innerHTML =
+        `${first ? '튜토리얼 시작' : last ? '게임 시작' : '다음'}<svg><use href="#i-arrow"/></svg>`;
+
+      spot.hidden = tip.hidden = num.hidden = first;
+      if (first) return $('tut-next').focus();
+
+      const s = steps[i];
+      const pad = 5;
+      const t = designRect(TUT_TARGETS[s.target]());
+      const R = { x: t.x - pad, y: t.y - pad, w: t.w + pad * 2, h: t.h + pad * 2 };
+
+      Object.assign(spot.style, {
+        left: `${R.x}px`, top: `${R.y}px`, width: `${R.w}px`, height: `${R.h}px`,
+      });
+      spot.style.borderRadius = s.target === 'end' ? '50%' : '';
+      Object.assign(num.style, { left: `${R.x - 10}px`, top: `${R.y - 10}px` });
+      num.textContent = i + 1;
+
+      $('tut-step').textContent = `STEP ${i + 1} / ${steps.length}`;
+      $('tut-title').textContent = s.title;
+      $('tut-desc').textContent = s.desc;
+      tip.className = '';
+
+      const w = tip.offsetWidth;
+      const h = tip.offsetHeight;
+      const gap = 22;
+      let x, y;
+
+      if (s.place === 'top') {
+        x = clamp(s.align === 'right' ? R.x + R.w - w : R.x, 12, 1428 - w);
+        y = R.y - gap - h;
+        tip.classList.add('down');
+        tip.style.setProperty('--tx', `${clamp(R.x + R.w / 2 - x, 28, w - 28)}px`);
+      } else {
+        x = s.place === 'left' ? R.x - gap - w : R.x + R.w + gap;
+        y = clamp(R.y + R.h / 2 - h / 2, 32, 888 - h);
+        tip.classList.add(s.place === 'left' ? 'right' : 'left');
+        tip.style.setProperty('--ty', `${clamp(R.y + R.h / 2 - y, 20, h - 20)}px`);
+      }
+
+      Object.assign(tip.style, { left: `${x}px`, top: `${y}px` });
+      $('tut-next').focus();
+    };
+
+    $('tut-skip').onclick = end;
+    $('tut-next').onclick = () => {
+      if (++i >= steps.length) return end();
+      render();
+    };
+
+    render();
   });
 }
 
@@ -771,6 +914,32 @@ const OBJECT_CONFIRM_HITS = 3;
 function closeCapture() {
   objectScan++;
   $('capture').hidden = true;
+  $('capture').classList.remove('done');
+  $('cap-state').lastElementChild.textContent = '인식 중';
+}
+
+// 받침 유무에 따라 을/를
+const eulReul = w => {
+  const c = w.charCodeAt(w.length - 1) - 0xAC00;
+  return c >= 0 && c < 11172 && c % 28 ? '을' : '를';
+};
+
+// 웹캠 화면에도 인식 완료를 표시 (figma 04-5)
+async function markRecognized(name, word, confidence) {
+  const label = CONFIG.objectNames?.[name] || name || '물체';
+  const raw = Number(confidence);
+  const pct = Number.isFinite(raw) && confidence !== null && confidence !== ''
+    ? Math.round(raw <= 1 ? raw * 100 : raw)
+    : null;
+
+  $('cap-name').textContent = label;
+  $('cap-pct').textContent = pct === null ? '' : `${pct}%`;
+  $('cap-toast-text').textContent = `${label}${eulReul(label)} 알아봤어요`;
+  $('cap-word').textContent = `${word}!`;
+  $('cap-state').lastElementChild.textContent = '인식 완료';
+  $('capture').classList.add('done');
+
+  await sleep(CONFIG.recognizedHoldMs);
 }
 
 async function scanObject(token) {
@@ -799,7 +968,11 @@ async function scanObject(token) {
           candidate = result.object;
           console.log('[Object] confirmation:', candidate, hits, '/', OBJECT_CONFIRM_HITS);
           if (hits >= OBJECT_CONFIRM_HITS) {
-            await showObject(result.object, result.alien);
+            await showObject(
+              result.object,
+              result.alien,
+              result.confidence ?? result.score
+            );
             return;
           }
         } else {
@@ -826,7 +999,8 @@ async function scanObject(token) {
 
 $('btn-object').onclick = () => {
   if (busy) return;
-  $('dict').hidden = true;
+  closeDict();
+  $('capture').classList.remove('done');
   $('capture').hidden = false;
   $('cap-guide').textContent = '지금 화면에 물건을 보여주세요';
   document.activeElement.blur();
@@ -836,10 +1010,17 @@ $('btn-object').onclick = () => {
 $('cap-close').onclick = closeCapture;
 
 // 물체 인식 결과 처리
-async function showObject(name, word) {
+async function showObject(name, word, confidence) {
   const my = run;
 
   setBusy(true);
+
+  // 인식 완료를 웹캠 화면에서 잠깐 보여준 뒤 채팅으로 돌아감
+  if (name && word && !$('capture').hidden) {
+    await markRecognized(name, word, confidence);
+    if (my !== run) return;
+  }
+
   closeCapture();
   addMessage('system', '물체를 인식했습니다.');
 
@@ -890,7 +1071,8 @@ Api.onEvent(msg => {
   ) {
     showObject(
       msg.object,
-      msg.alien || CONFIG.objects[msg.object]
+      msg.alien || CONFIG.objects[msg.object],
+      msg.confidence
     );
   }
 });
@@ -906,6 +1088,7 @@ function startDecode() {
   video.pause();
 
   $('final-message').textContent = CONFIG.finalMessage;
+  dict.forEach(memo => { memo.placeholder = '탭해서 추측한 뜻 메모'; });
   $('decode-input').focus();
 
   countdown(
@@ -968,7 +1151,7 @@ addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     closeCapture();
     closeSplit();
-    $('dict').hidden = true;
+    closeDict();
   }
 
   if (e.target.tagName === 'INPUT') return;
