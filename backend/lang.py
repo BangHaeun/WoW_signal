@@ -9,16 +9,24 @@ JUNG = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ'
 JONG = ('', 'ㄱ', 'ㄲ', 'ㄳ', 'ㄴ', 'ㄵ', 'ㄶ', 'ㄷ', 'ㄹ', 'ㄺ', 'ㄻ',
         'ㄼ', 'ㄽ', 'ㄾ', 'ㄿ', 'ㅀ', 'ㅁ', 'ㅂ', 'ㅄ', 'ㅅ', 'ㅆ',
         'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ')
+FINAL_SPLIT = {
+    'ㄳ': ('ㄱ', 'ㅅ'), 'ㄵ': ('ㄴ', 'ㅈ'), 'ㄶ': ('ㄴ', 'ㅎ'),
+    'ㄺ': ('ㄹ', 'ㄱ'), 'ㄻ': ('ㄹ', 'ㅁ'), 'ㄼ': ('ㄹ', 'ㅂ'),
+    'ㄽ': ('ㄹ', 'ㅅ'), 'ㄾ': ('ㄹ', 'ㅌ'), 'ㄿ': ('ㄹ', 'ㅍ'),
+    'ㅀ': ('ㄹ', 'ㅎ'), 'ㅄ': ('ㅂ', 'ㅅ'),
+}
+FINAL_JOIN = {pair: final for final, pair in FINAL_SPLIT.items()}
+
 BASE = 0xAC00
 LAST = 0xD7A3
 
 # A vowel is split at most ONCE. For simple vowels, use it twice.
 SPLIT = {
-    'ㅐ': ('ㅜ', 'ㅡ'), 'ㅔ': ('ㅗ', 'ㅡ'),
-    'ㅒ': ('ㅠ', 'ㅡ'), 'ㅖ': ('ㅛ', 'ㅡ'),
-    'ㅘ': ('ㅓ', 'ㅜ'), 'ㅝ': ('ㅏ', 'ㅗ'),
-    'ㅚ': ('ㅓ', 'ㅡ'), 'ㅟ': ('ㅏ', 'ㅡ'), 'ㅢ': ('ㅣ', 'ㅡ'),
-    'ㅙ': ('ㅓ', 'ㅐ'), 'ㅞ': ('ㅏ', 'ㅔ'),
+    'ㅐ': ('ㅏ', 'ㅣ'), 'ㅔ': ('ㅓ', 'ㅣ'),
+    'ㅒ': ('ㅑ', 'ㅣ'), 'ㅖ': ('ㅕ', 'ㅣ'),
+    'ㅘ': ('ㅗ', 'ㅏ'), 'ㅝ': ('ㅜ', 'ㅓ'),
+    'ㅚ': ('ㅗ', 'ㅣ'), 'ㅟ': ('ㅜ', 'ㅣ'), 'ㅢ': ('ㅡ', 'ㅣ'),
+    'ㅙ': ('ㅗ', 'ㅐ'), 'ㅞ': ('ㅜ', 'ㅔ'),
 }
 FLIP = {
     'ㅏ': 'ㅜ', 'ㅜ': 'ㅏ', 'ㅗ': 'ㅓ', 'ㅓ': 'ㅗ',
@@ -66,8 +74,9 @@ def encode(korean: str) -> str:
             continue
         initial, vowel, final = split_syllable(ch)
         a, b = SPLIT.get(vowel, (vowel, vowel))
-        out.append(combine_syllable(initial, FLIP[a]))
-        out.append(combine_syllable('ㄹ', FLIP[b], final))
+        final_a, final_b = FINAL_SPLIT.get(final, ('', final))
+        out.append(combine_syllable(initial, FLIP[a], final_a))
+        out.append(combine_syllable('ㄹ', FLIP[b], final_b))
     return ''.join(out)
 
 
@@ -83,12 +92,20 @@ def _decode_word(word: str) -> str:
             shadow_initial, vb, final_b = split_syllable(second)
         except ValueError as exc:
             raise ValueError(f'{i // 2 + 1}번째 음절 쌍에 한글이 아닌 문자가 있습니다') from exc
-        if final_a or shadow_initial != 'ㄹ':
+        if shadow_initial != 'ㄹ':
             raise ValueError(f'{i // 2 + 1}번째 음절 쌍의 그림자 구조가 잘못되었습니다')
         original = REVERSE.get((va, vb))
         if original is None:
             raise ValueError(f'{i // 2 + 1}번째 음절 쌍의 모음 조합이 규칙에 없습니다')
-        result.append(combine_syllable(initial, original, final_b))
+        if final_a:
+            final = FINAL_JOIN.get((final_a, final_b))
+            if final is None:
+                raise ValueError('겹받침 조합이 규칙에 없습니다')
+        else:
+            if final_b in FINAL_SPLIT:
+                raise ValueError('겹받침은 두 음절에 분리해야 합니다')
+            final = final_b
+        result.append(combine_syllable(initial, original, final))
     return ''.join(result)
 
 
