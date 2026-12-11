@@ -36,12 +36,12 @@ h1{font-size:58px;margin-top:118px}
 .calls .end-call{background:#e64f60;border-color:rgba(255,137,145,.58)}
 
 /* 주파수 탐색: P1·P2·P3 영상(1440x900) 좌표 기준 */
-#s-search{background:
+#s-search,#s-notice{background:
   radial-gradient(ellipse 255px 215px at 1040px 215px,rgb(26,16,44) 0,rgba(26,16,44,.5) 50%,transparent 100%),
   radial-gradient(ellipse 250px 190px at 230px 620px,rgb(18,41,36) 0,rgba(18,41,36,.5) 50%,transparent 100%),
   radial-gradient(ellipse 185px 160px at 955px 620px,rgb(16,24,48) 0,rgba(16,24,48,.5) 50%,transparent 100%)}
-#s-search::before{content:"";position:absolute;left:182px;top:128px;width:250px;height:64px;border-radius:50%;transform:rotate(-19deg);filter:blur(6px);background:radial-gradient(ellipse,rgba(205,190,240,.62) 0,rgba(125,105,185,.3) 42%,transparent 72%);pointer-events:none}
-#scope{position:absolute;left:0;top:0;width:1440px;height:900px;pointer-events:none}
+#s-search::before,#s-notice::before{content:"";position:absolute;left:182px;top:128px;width:250px;height:64px;border-radius:50%;transform:rotate(-19deg);filter:blur(6px);background:radial-gradient(ellipse,rgba(205,190,240,.62) 0,rgba(125,105,185,.3) 42%,transparent 72%);pointer-events:none}
+#scope,#notice-sky{position:absolute;left:0;top:0;width:1440px;height:900px;pointer-events:none}
 .stop-btn{position:absolute;right:28px;top:34px;height:46px;background:#e64f60;border-radius:23px;padding:0 16px;display:flex;gap:8px;align-items:center;font-size:16px;font-weight:700;z-index:2}
 #p-text{position:absolute;inset:0;pointer-events:none;animation:phIn .5s ease both}
 @keyframes phIn{from{opacity:0}to{opacity:1}}
@@ -369,3 +369,6 @@ video.me{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;trans
 .rm-list b{color:var(--green)}
 .rm-box footer{display:flex;justify-content:center;padding:14px 30px 22px}
 #rm-ok{height:44px;border-radius:10px;font-size:15px;padding:0 40px}
+
+/* 통신 시작 안내: 주파수 탐색 화면과 같은 우주 배경 위에 글자 */
+#s-notice .notice{position:relative}

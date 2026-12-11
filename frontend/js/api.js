@@ -11,12 +11,15 @@ const Api = (() => {
     return res.json();
   }
 
+  // 최종 미션 로컬 채점: '백 년 뒤 우리는 지구에서 직접 만나게 될 것이다.' 의 세 요소
+  // (100년 뒤 · 지구 · 직접 만남)가 모두 있고, 만나지 않는다는 부정이 없으면 정답
   function gradeLocally(text) {
-    const t = text.replace(/\s/g, '');
-    return /(백|100)년(이)?(뒤|후)|(한|1|일)세기(가지난)?(뒤|후)/.test(t)
-      && /지구에/.test(t)
-      && /만나|만난|만날|만남|대면|조우/.test(t)
-      && !/않|못만|안만/.test(t);
+    const t = text.replace(/[\s.,!?~'"“”‘’·…]/g, '');
+    const time = /(백|100)년.{0,6}(뒤|후|지나|지난|이따|있다가)|(한|1|일)세기.{0,6}(뒤|후|지나|지난)/.test(t);
+    const place = /지구/.test(t);
+    const meet = /만나|만난|만날|만남|만났|대면|조우|마주/.test(t);
+    const negated = /않|못만|안만|못마주|만나지못|만날수없|만나지않/.test(t);
+    return time && place && meet && !negated;
   }
 
   return {
@@ -32,15 +35,22 @@ const Api = (() => {
       return (await post('/api/translate', { text })).alien;
     },
 
+    // 서버(Gemini)는 API 키 누락·오류·응답 이상일 때도 { success: false } 를 돌려주므로
+    // 서버가 실패라고 해도 로컬 규칙으로 한 번 더 확인해서, 둘 중 하나라도 맞으면 정답
     async decode(text) {
-      if (!CONFIG.mock) {
-        try {
-          return (await post('/api/decode', { text })).success === true;
-        } catch (e) {
-          console.warn(e);
-        }
+      const local = gradeLocally(text);
+      if (CONFIG.mock || local) {
+        console.log('[Decode] 로컬 판정:', local);
+        return local;
       }
-      return gradeLocally(text);
+      try {
+        const res = await post('/api/decode', { text }, 15000);
+        console.log('[Decode] 서버 판정:', res);
+        return res?.success === true || res?.success === 'true';
+      } catch (e) {
+        console.warn('[Decode] 서버 판정 실패, 로컬 판정 사용:', e);
+        return false;
+      }
     },
 
     onEvent(handler) {

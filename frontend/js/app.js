@@ -183,8 +183,7 @@ const SKY = Array.from({ length: 58 }, () => ({
 let shoot = null;
 let nextShoot = 1.2;
 
-function drawSky(t, dt) {
-  const g = scope;
+function drawSky(t, g = scope) {
   for (const s of SKY) {
     const a = .12 + .7 * (.5 + .5 * Math.sin(t * s.sp + s.ph)) ** 2;
     g.fillStyle = `rgba(${s.c},${a})`;
@@ -601,11 +600,29 @@ function buildNoticeDots() {
   }
 }
 
+// 통신 시작 안내 화면 배경: 주파수 탐색 때와 같은 반짝이는 별·별똥별
+const noticeSky = $('notice-sky');
+noticeSky.width = 2880;
+noticeSky.height = 1800;
+const noticeG = noticeSky.getContext('2d');
+noticeG.scale(2, 2);
+let noticeT0 = 0;
+
+(function drawNoticeSky(now) {
+  requestAnimationFrame(drawNoticeSky);
+  if (stage !== 'notice') return;
+  noticeG.clearRect(0, 0, 1440, 900);
+  drawSky((now - noticeT0) / 1000, noticeG);
+})(0);
+
 // 오류 후 '외계인이 통신을 시작했습니다' 안내 → 채팅 시작
 function startNotice() {
   if (stage !== 'practice') return;
 
   setStage('notice');
+  noticeT0 = performance.now();
+  shoot = null;
+  nextShoot = 1.2;
   $('s-notice').style.setProperty('--notice-sec', `${CONFIG.noticeSec}s`);
   buildNoticeDots();
 
@@ -1493,7 +1510,7 @@ async function finish(text) {
   const my = run;
   $('ending-head').textContent = '기록을 불러오는 중…';
 
-  const success = text ? await Api.decode(text) : false;
+  const success = text ? await Api.decode(text) : false;   // 서버(Gemini) 판정 또는 로컬 규칙 중 하나라도 맞으면 성공
 
   await sleep(2000);
   if (my !== run) return;
