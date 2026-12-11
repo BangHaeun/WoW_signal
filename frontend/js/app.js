@@ -963,11 +963,15 @@ function runTutorial() {
       $('tut-next').focus();
     };
 
-    $('tut-skip').onclick = end;
-    $('tut-next').onclick = () => {
+    const next = () => {
       if (++i >= steps.length) return end();
       render();
     };
+
+    // '다음' 버튼뿐 아니라 화면 어디를 클릭해도 다음 단계로 (건너뛰기 버튼만 예외)
+    $('tut-skip').onclick = e => { e.stopPropagation(); end(); };
+    $('tut-next').onclick = null;
+    $('tutorial').onclick = next;
 
     render();
   });
