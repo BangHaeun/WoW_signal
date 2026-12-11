@@ -1039,41 +1039,159 @@ function grabFrame(cam, canvas) {
 let heartScan = 0;
 let heartPending = false;
 let heartCooldownUntil = 0;
-const HEART_CONFIRM_HITS = 2;   // 연속 N번 하트로 판정돼야 영상 재생
-const HEART_INTERVAL_MS = 700;
 
-// 분할 화면이 열려 있는 동안에만 서버(POST /api/heart)에 프레임을 보내 손하트 인식
-async function scanHeart(token) {
-  const cam = document.querySelector('#split video.me');
-  const canvas = document.createElement('canvas');
-  const active = () => token === heartScan && stage === 'chat' && !$('split').hidden;
-  const cameraReady = () => cam?.videoWidth && stream?.getVideoTracks().some(
-    t => t.enabled && t.readyState === 'live'
+let hands = null;
+let handLandmarks = [];
+
+// MediaPipe 초기화
+function initHands() {
+  if (hands) return true;
+
+  if (typeof Hands === 'undefined') {
+    console.warn('[Heart] MediaPipe 로딩 실패');
+    return false;
+  }
+
+  try {
+    hands = new Hands({
+      locateFile: file =>
+        `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${file}`
+    });
+
+    hands.setOptions({
+      maxNumHands: 2,
+      modelComplexity: 0,
+      minDetectionConfidence: 0.5,
+      minTrackingConfidence: 0.5
+    });
+
+    hands.onResults(results => {
+      handLandmarks = results.multiHandLandmarks || [];
+    });
+
+    console.log('[Heart] MediaPipe 초기화 완료');
+    return true;
+
+  } catch (err) {
+    hands = null;
+    console.warn('[Heart] 초기화 오류:', err);
+    return false;
+  }
+}
+
+// 양손 하트 판정
+function isTwoHandHeart(landmarks, cam) {
+  if (landmarks.length !== 2) return false;
+
+  const [a, b] = landmarks;
+
+  const dist = (p, q) => Math.hypot(
+    (p.x - q.x) * cam.videoWidth,
+    (p.y - q.y) * cam.videoHeight
   );
-  // 채팅 응답·물체 인식·다른 영상 재생 중에는 판정하지 않음
-  const free = () => !busy && $('capture').hidden && !videoEnd;
+
+  const palm = (
+    dist(a[0], a[9]) +
+    dist(b[0], b[9])
+  ) / 2;
+
+  if (!palm) return false;
+
+  const indexRatio = dist(a[8], b[8]) / palm;
+  const thumbRatio = dist(a[4], b[4]) / palm;
+
+  const indexY = (a[8].y + b[8].y) / 2;
+  const thumbY = (a[4].y + b[4].y) / 2;
+
+  const heightRatio =
+    (thumbY - indexY) * cam.videoHeight / palm;
+
+  const detected =
+    indexRatio < 0.4 &&
+    thumbRatio < 0.4 &&
+    heightRatio > 0.5;
+
+  console.log('[Heart Detail]', {
+    indexRatio: indexRatio.toFixed(3),
+    thumbRatio: thumbRatio.toFixed(3),
+    heightRatio: heightRatio.toFixed(3),
+    detected
+  });
+
+  return detected;
+}
+
+// 분할 화면에서만 손하트 인식
+async function scanHeart(token) {
+  if (!initHands()) return;
 
   let hits = 0;
-  let latched = false;   // 하트를 풀었다가 다시 만들 때까지 재발동 방지
+  let latched = false;
 
-  while (active()) {
-    if (free() && !heartPending && Date.now() >= heartCooldownUntil && cameraReady()) {
+  const cam = document.querySelector('#split video.me');
+
+  console.log('[Heart] 인식 시작');
+
+  while (
+    token === heartScan &&
+    stage === 'chat' &&
+    !$('split').hidden
+  ) {
+    if (
+      !busy &&
+      $('capture').hidden &&
+      !videoEnd &&
+      !heartPending &&
+      Date.now() >= heartCooldownUntil &&
+      cam?.videoWidth &&
+      stream?.getVideoTracks().some(
+        t => t.enabled && t.readyState === 'live'
+      )
+    ) {
       heartPending = true;
 
       try {
-        const result = await Api.heart(grabFrame(cam, canvas));
-        if (!active()) return;
+        handLandmarks = [];
 
-        if (!free() || !cameraReady()) {
+        await hands.send({ image: cam });
+
+        if (
+          token !== heartScan ||
+          stage !== 'chat' ||
+          $('split').hidden
+        ) return;
+
+        const detected = isTwoHandHeart(handLandmarks, cam);
+
+        console.log(
+          '[Heart]',
+          '감지된 손:', handLandmarks.length,
+          '손하트 여부:', detected,
+          '연속 인식:', hits
+        );
+
+        if (
+          busy ||
+          !$('capture').hidden ||
+          videoEnd ||
+          !stream?.getVideoTracks().some(
+            t => t.enabled && t.readyState === 'live'
+          )
+        ) {
           hits = 0;
-        } else if (!result?.heart) {
+
+        } else if (!detected) {
           hits = 0;
           latched = false;
-        } else if (!latched && ++hits >= HEART_CONFIRM_HITS) {
+
+        } else if (!latched && ++hits >= 2) {
           latched = true;
           hits = 0;
-          console.log('[Heart] 손하트 인식:', result.score);
+
+          console.log('[Heart] 손하트 인식 성공! 영상 재생');
+
           await heart();
+
           heartCooldownUntil = Date.now() + 5000;
         }
 
@@ -1089,8 +1207,10 @@ async function scanHeart(token) {
       hits = 0;
     }
 
-    await sleep(HEART_INTERVAL_MS);
+    await sleep(500);
   }
+
+  console.log('[Heart] 인식 종료');
 }
 
 // 분할 화면 열기
