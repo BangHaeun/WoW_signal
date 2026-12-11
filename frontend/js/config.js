@@ -7,15 +7,24 @@ const CONFIG = {
   myCam: !params.has('no-cam'),
   // ?no-tutorial : 튜토리얼 건너뛰기 (리허설용)
   tutorialOn: !params.has('no-tutorial'),
-  idleResetSec: 90,
-  practiceSec: FAST ? 10 : 30,
+  // 시간제한이 없는 화면(응답 도착·숫자 퍼즐·통신 규칙·엔딩)에서 이 시간 동안 조작이 없으면 처음으로 돌아감
+  idleResetSec: 60,
+  practiceSec: FAST ? 10 : 30,             // 변환기 사용 가능 시간 (1회 사용해도 변환기 오류가 남)
+  practiceDoneHoldMs: FAST ? 1200 : 2500,  // 변환 결과를 읽을 시간 → 이후 변환기 오류 연출
+  practiceErrorMs: FAST ? 1500 : 3200,     // '변환기에 오류가 생겼습니다.' 표시 시간
+  noticeSec: FAST ? 3 : 7,                 // '외계인이 통신을 시작했습니다' 안내 표시 시간 → 채팅 시작
   chatSec: FAST ? 40 : 300,
-  decodeSec: 30,
+  decodeSec: 120,                          // 최종 미션 2분
   recognizedHoldMs: 2200,                  // 물체 인식 완료 표시를 유지하는 시간
-  endingResetSec: 60,
   greeting: '우룬뇨룡',
+  // 채팅 입력창 위 예시 문장 (누르면 그대로 전송)
+  examples: [
+    '으른구룬이린 배랙 수룰 꾸루즈르 수룰 사라 으릇두루.',
+    '우루리림두룹거러 파라니린 즈르가라.',
+  ],
   // 못 알아들었을 때 외계인의 말풍선
   notUnderstood: '?',
+  // 최종 미션 문장 '백 년 뒤 우리는 지구에서 직접 만나게 될 것이다.' 를 한글 암호 변환 규칙표대로 변환한 값
   finalMessage: '부륵 뇨룐 다르 아라르르니린 즈르가라오르소로 즈륵조롭 무룬누루고르 더를 고롯으르두루.',
   // videos/ 폴더에 같은 이름으로 넣으면 자동 재생. 파일이 없으면 대체 문구 표시
   // idle(대기)은 반복 재생됨. 대화 입력을 기다리는 동안·물체 인식 화면 우측 하단 외계인 캠에서 stare 가 계속 돎

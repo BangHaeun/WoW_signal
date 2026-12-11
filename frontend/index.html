@@ -33,15 +33,16 @@
     <button id="btn-start" class="primary">연결 시작</button>
   </section>
 
-  <section id="s-search" class="screen nebula">
+  <section id="s-search" class="screen ph-scan">
+    <canvas id="scope" width="1440" height="900"></canvas>
     <button class="stop-btn end-call"><svg><use href="#i-end"/></svg>연결 중지</button>
-    <span class="badge" id="p-badge"></span>
-    <h2 id="p-title"></h2>
-    <p class="sub" id="p-sub"></p>
-    <div id="p-check" hidden>✓</div>
-    <div id="p-freq"></div>
-    <canvas id="scope" width="760" height="260"></canvas>
-    <p id="p-foot"></p>
+    <div id="p-text">
+      <span class="badge" id="p-badge"></span>
+      <h2 id="p-title"></h2>
+      <p class="sub" id="p-sub"></p>
+      <div id="p-check"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div>
+      <div id="p-freq"></div>
+    </div>
   </section>
 
   <section id="s-arrived" class="screen">
@@ -51,6 +52,7 @@
   <section id="s-access" class="screen nebula">
     <h2>ACCESS</h2>
     <p class="sub">지능이 있는 생명체인지 확인합니다.</p>
+    <p class="sub2">? 에 들어갈 숫자를 작성하세요.</p>
     <div class="dots"><span>●●</span><span>●●●</span><span>●●●●●</span><span>●●●●●●●</span><em>?</em></div>
     <form id="access-form" class="bar">
       <input id="access-input" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="숫자만 입력 가능합니다." aria-label="다음 신호의 개수">
@@ -82,20 +84,41 @@
 
   <section id="s-practice" class="screen">
     <div class="timer" id="practice-timer"></div>
-    <div class="device">
-      <div class="eye"></div>
+    <h2 class="pr-main">외계어 변환기를 사용해서 통신문 해독을 위한 규칙을 파악해 보세요.</h2>
+    <div class="pr-cipher" id="pr-cipher" role="img" aria-label="아직 해독하지 못한 통신문"></div>
+    <div class="device" id="device">
+      <i class="screw tl"></i><i class="screw tr"></i><i class="screw bl"></i><i class="screw br"></i>
+      <div class="eye"><i></i></div>
+      <div class="leds"><i></i><i></i><i></i></div>
       <h3>외계어 변환기</h3>
-      <p>채팅을 시작하기 전에 딱 한 번 외계어로 변환해볼 수 있어요.</p>
       <form id="practice-form">
         <label for="practice-input">한국어</label>
-        <div class="field"><span>›</span><input id="practice-input" maxlength="30" autocomplete="off" placeholder="안녕, 나는 지구에서 왔어"><button class="key">Enter</button></div>
+        <div class="field in brk"><span>›</span><input id="practice-input" maxlength="30" autocomplete="off" placeholder="안녕, 나는 지구에서 왔어"><button class="key">Enter</button></div>
       </form>
-      <div class="divider">TRANSLATE</div>
-      <label>외계어</label>
-      <div class="field out" id="practice-result" aria-live="polite"></div>
+      <div class="divider">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+        <b>TRANSLATE</b>
+        <svg viewBox="0 0 24 24"><path d="m7 6 5 5 5-5M7 13l5 5 5-5"/></svg>
+      </div>
+      <label class="out-label">외계어</label>
+      <div class="field out brk" aria-live="polite"><span id="practice-result"></span><em class="eq"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></em></div>
       <div class="actions">
         <button id="btn-to-chat" class="primary">바로 채팅 시작</button>
       </div>
+      <div id="practice-error" hidden role="alert">
+        <svg viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3zM12 10v5M12 17.5v.5"/></svg>
+        <b>변환기에 오류가 생겼습니다.</b>
+      </div>
+    </div>
+  </section>
+
+  <section id="s-notice" class="screen nebula">
+    <div class="notice">
+      <h2>외계인이 통신을 시작했습니다.</h2>
+      <p class="n-main">채팅을 통해 외계어 변환 규칙을 직접 알아내야 합니다.</p>
+      <p class="n-sub">5분간 채팅을 시작합니다.</p>
+      <p class="n-tip">TIP. 단어를 모르겠다면 앞에 놓인 물건을 보여주며 소통하세요.</p>
+      <div class="n-bar" aria-hidden="true"></div>
     </div>
   </section>
 
@@ -107,6 +130,7 @@
     <button id="my-view" aria-label="내 영상 크게 보기"><video class="me" autoplay playsinline muted></video><svg><use href="#i-cam"/></svg><span>내 영상</span></button>
 
     <div id="log" aria-live="polite"></div>
+    <div id="examples" aria-label="예시 문장 (누르면 바로 전송)"></div>
     <button id="btn-dict" class="dark"><svg><use href="#i-book"/></svg>사전</button>
     <form id="chat-form">
       <button type="button" id="btn-object"><svg><use href="#i-photo"/></svg>물체 인식</button>
@@ -168,7 +192,10 @@
     <h3 id="ending-head"></h3>
     <p class="quote-box" id="ending-quote" hidden></p>
     <p id="ending-body"></p>
-    <button id="btn-restart" class="dark" hidden>처음으로</button>
+    <div class="end-actions">
+      <button id="btn-restart" class="dark" hidden>처음으로</button>
+      <button id="btn-show-rules" class="dark" hidden>규칙 확인</button>
+    </div>
   </section>
 
   <aside id="dict" hidden>
@@ -176,6 +203,72 @@
     <ul id="dict-list"></ul>
     <form id="dict-add"><input id="dict-new" maxlength="20" autocomplete="off" placeholder="단어 직접 기록하기" aria-label="단어 직접 기록"><button class="key">추가</button></form>
   </aside>
+
+  <div id="rules-modal" hidden role="dialog" aria-modal="true" aria-labelledby="rm-title">
+    <div class="rm-box">
+      <header><h3 id="rm-title">한글 암호 변환 규칙</h3><button id="rm-close" aria-label="규칙 닫기">✕</button></header>
+      <div class="rm-body">
+        <h4 class="rm-sec"><i>1</i>모음 변환</h4>
+        <div class="rm-cols">
+          <section>
+            <h5>① 겹모음 분해</h5>
+            <ul>
+              <li>겹모음은 앞 모음과 뒤 모음으로 분해한다.</li>
+              <li>분해된 모음은 원래 순서를 유지한다.</li>
+            </ul>
+            <div class="rm-tables">
+              <table>
+                <thead><tr><th>겹모음</th><th>분해 방식</th></tr></thead>
+                <tbody>
+                  <tr><td>ㅐ</td><td>ㅏ/ㅣ</td></tr><tr><td>ㅔ</td><td>ㅓ/ㅣ</td></tr><tr><td>ㅒ</td><td>ㅑ/ㅣ</td></tr>
+                  <tr><td>ㅖ</td><td>ㅕ/ㅣ</td></tr><tr><td>ㅘ</td><td>ㅗ/ㅏ</td></tr><tr><td>ㅝ</td><td>ㅜ/ㅓ</td></tr>
+                </tbody>
+              </table>
+              <table>
+                <thead><tr><th>겹모음</th><th>분해 방식</th></tr></thead>
+                <tbody>
+                  <tr><td>ㅚ</td><td>ㅗ/ㅣ</td></tr><tr><td>ㅟ</td><td>ㅜ/ㅣ</td></tr><tr><td>ㅢ</td><td>ㅡ/ㅣ</td></tr>
+                  <tr><td>ㅙ</td><td>ㅗ/ㅐ</td></tr><tr><td>ㅞ</td><td>ㅜ/ㅔ</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+          <section>
+            <h5>② 모음 대각선 뒤집기</h5>
+            <ul>
+              <li>모음의 획 방향을 대각선으로 뒤집는다.</li>
+              <li>오른쪽↔아래, 왼쪽↔위 방향으로 획을 변환한다.</li>
+            </ul>
+            <div class="rm-tables">
+              <table>
+                <thead><tr><th>원래 모음</th><th>변환 모음</th></tr></thead>
+                <tbody>
+                  <tr><td>ㅜ</td><td>ㅏ</td></tr><tr><td>ㅗ</td><td>ㅓ</td></tr><tr><td>ㅠ</td><td>ㅑ</td></tr>
+                  <tr><td>ㅛ</td><td>ㅕ</td></tr><tr><td>ㅡ</td><td>ㅣ</td></tr>
+                </tbody>
+              </table>
+              <table>
+                <thead><tr><th>원래 모음</th><th>변환 모음</th></tr></thead>
+                <tbody>
+                  <tr><td>ㅏ</td><td>ㅜ</td></tr><tr><td>ㅓ</td><td>ㅗ</td></tr><tr><td>ㅑ</td><td>ㅠ</td></tr>
+                  <tr><td>ㅕ</td><td>ㅛ</td></tr><tr><td>ㅣ</td><td>ㅡ</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="rm-note">겹모음은 분해된 각 모음에 개별적으로 적용한다. (단모음일 경우만 적용)</p>
+          </section>
+        </div>
+        <h4 class="rm-sec"><i>2</i>음절 확장</h4>
+        <ul class="rm-list">
+          <li><b>단모음으로만 이루어진 음절</b>은 동일한 음절을 두 번 반복한다.</li>
+          <li>두 번째 음절의 초성에는 항상 <b>ㄹ</b>을 추가한다.</li>
+          <li>기존 음절의 받침은 두 번째 음절의 받침으로 이동한다.</li>
+          <li>기존 음절의 받침이 없는 경우 두 번째 음절에도 받침을 추가하지 않는다.</li>
+        </ul>
+      </div>
+      <footer><button id="rm-ok" class="primary">닫기</button></footer>
+    </div>
+  </div>
 </main>
 
 <script src="js/config.js"></script>
