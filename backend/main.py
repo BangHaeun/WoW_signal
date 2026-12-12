@@ -126,9 +126,12 @@ def judge(data: TextRequest):
 
 
 @app.post("/api/decode")
-async def decode_mission(data: TextRequest):
+async def decode_mission(data: TextRequest, request: Request):
     if len(data.text) > 1000:
         raise HTTPException(413, "Text too long")
+    client_id = request.client.host if request.client else "unknown"
+    if not allow_request(f"decode:{client_id}"):
+        raise HTTPException(429, "Too many decode requests")
     key = decode_cache_key(data.text)
     cached = get_cached_decode(key)
     if cached is not None:
