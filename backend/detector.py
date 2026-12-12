@@ -41,12 +41,6 @@ class DollDetector:
         self.reference_features: np.ndarray | None = None
         self.load_references()
 
-        # A Session reuses HTTP connections. No model is loaded in this process.
-        self.session = requests.Session()
-        self.session.headers.update({
-            "Authorization": f"Bearer {self.api_key}",
-        })
-
         print(
             f"Roboflow CLIP ready: {len(self.labels)} references, "
             f"model={MODEL_VERSION}, threshold={THRESHOLD:.3f}"
@@ -110,8 +104,9 @@ class DollDetector:
             raise ValueError("Could not encode input image as JPEG.")
 
         image_base64 = base64.b64encode(encoded_image.tobytes()).decode("ascii")
-        response = self.session.post(
+        response = requests.post(
             EMBED_URL,
+            headers={"Authorization": f"Bearer {self.api_key}"},
             json={
                 "clip_version_id": MODEL_VERSION,
                 "image": {
@@ -166,9 +161,6 @@ class DollDetector:
             return best_label, best_score
 
         return None, best_score
-
-    def close(self) -> None:
-        self.session.close()
 
 
 def get_roi(frame: np.ndarray):
