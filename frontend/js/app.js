@@ -679,7 +679,6 @@ function playVideo(key) {
       clearTimeout(timer);
       if (loop) return;
 
-      $('video-label').textContent = `[영상 자리] ${label}`;
       timer = setTimeout(finish, 2500);
     };
 
