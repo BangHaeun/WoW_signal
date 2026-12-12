@@ -3,6 +3,23 @@ const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const all = sel => document.querySelectorAll(sel);
 
+// Background music starts after the first user gesture because browsers
+// generally block audible autoplay before user interaction.
+function startBackgroundMusic() {
+  const audio = $('bgm');
+  if (!audio || audio.dataset.started === 'true') return;
+  audio.volume = 0.35;
+  audio.play().then(() => {
+    audio.dataset.started = 'true';
+    document.removeEventListener('pointerdown', startBackgroundMusic, true);
+    document.removeEventListener('keydown', startBackgroundMusic, true);
+  }).catch(() => {
+    // Keep listeners so a later user gesture can retry playback.
+  });
+}
+document.addEventListener('pointerdown', startBackgroundMusic, true);
+document.addEventListener('keydown', startBackgroundMusic, true);
+
 let stage = 'cover';
 let run = 0;
 let ticker = null;
