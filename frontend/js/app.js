@@ -1369,7 +1369,11 @@ async function scanObject(token) {
     return difference / 1024 > 12;
   }
 
-  while (active() && document.visibilityState === 'visible') {
+  while (active()) {
+    if (document.visibilityState !== 'visible') {
+      await sleep(1000);
+      continue;
+    }
     if (Date.now() - sessionStartedAt >= MAX_SESSION_MS || calls >= MAX_CALLS) {
       $('cap-guide').textContent = '인식 시간이 종료되었습니다. 다시 시도하려면 물체 인식 창을 닫고 다시 열어주세요.';
       return;
