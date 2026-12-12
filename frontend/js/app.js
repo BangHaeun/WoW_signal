@@ -657,13 +657,15 @@ let videoEnd = null;
 function playVideo(key) {
   videoEnd?.();
 
-  if (!CONFIG.videos[key]) return Promise.resolve();
-
-  const { src, label } = CONFIG.videos[key];
-  const loop = key === 'idle';
-
+  const glitch = $('video-glitch');
+  glitch.hidden = false;
   video.hidden = true;
   $('video-label').textContent = '';
+
+  if (!CONFIG.videos[key]) return Promise.resolve();
+
+  const { src } = CONFIG.videos[key];
+  const loop = key === 'idle';
 
   return new Promise(resolve => {
     let timer = null;
@@ -672,19 +674,23 @@ function playVideo(key) {
       clearTimeout(timer);
       videoEnd = null;
       video.onended = video.onerror = video.onplaying = null;
+      video.hidden = true;
+      glitch.hidden = false;
       resolve();
     };
 
     const fail = () => {
       clearTimeout(timer);
       if (loop) return;
-
-      timer = setTimeout(finish, 2500);
+      finish();
     };
 
     videoEnd = finish;
     video.loop = loop;
-    video.onplaying = () => { video.hidden = false; };
+    video.onplaying = () => {
+      video.hidden = false;
+      glitch.hidden = true;
+    };
     video.onended = finish;
     video.onerror = fail;
     video.src = src;

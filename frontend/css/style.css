@@ -186,6 +186,8 @@ h2{font-size:56px;line-height:80px;margin-top:10px}
 }
 
 /* 메인 채팅 */
+#s-chat>#video-glitch{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#s-chat>#video-glitch[hidden]{display:none}
 #s-chat>video#video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #video-label{position:absolute;top:84px;font-size:14px;color:#cfe;opacity:.6}
 #my-view{position:absolute;left:1232px;top:24px;width:176px;height:110px;border-radius:12px;border:1px solid var(--line);background:#11202d;overflow:hidden}
