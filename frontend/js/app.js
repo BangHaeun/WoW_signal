@@ -1049,12 +1049,24 @@ CONFIG.examples.forEach((text, i) => {
 
 /* ---------- 내 영상 및 손하트 인식 ---------- */
 
-// 웹캠 현재 프레임을 JPEG(Base64)로 추출 (물체 인식·손하트 인식 공용)
+// 손하트 등 일반 용도의 웹캠 프레임 추출
 function grabFrame(cam, canvas) {
   canvas.width = Math.min(640, cam.videoWidth);
   canvas.height = Math.round(canvas.width * cam.videoHeight / cam.videoWidth);
   canvas.getContext('2d').drawImage(cam, 0, 0, canvas.width, canvas.height);
   return canvas.toDataURL('image/jpeg', .85);
+}
+
+// 물체 인식은 기존 서버 ROI와 동일한 중앙 65% 정사각형만 전송한다.
+function grabObjectRoi(cam, canvas, size = 224, ratio = 0.65) {
+  const side = Math.min(cam.videoWidth, cam.videoHeight) * ratio;
+  const sx = (cam.videoWidth - side) / 2;
+  const sy = (cam.videoHeight - side) / 2;
+  canvas.width = canvas.height = size;
+  canvas.getContext('2d').drawImage(
+    cam, sx, sy, side, side, 0, 0, size, size
+  );
+  return canvas.toDataURL('image/jpeg', 0.7);
 }
 
 let heartScan = 0;
@@ -1318,6 +1330,7 @@ async function markRecognized(name, word, confidence) {
 async function scanObject(token) {
   const cam = document.querySelector('#capture video.me');
   const canvas = document.createElement('canvas');
+  const thumbCanvas = document.createElement('canvas');
   const active = () => token === objectScan && stage === 'chat' && !$('capture').hidden;
   const cameraReady = () => cam?.videoWidth && stream?.getVideoTracks().some(
     t => t.enabled && t.readyState === 'live'
@@ -1325,45 +1338,97 @@ async function scanObject(token) {
 
   let candidate = null;
   let hits = 0;
-  while (active()) {
-    if (!busy && !objectPending && cameraReady()) {
-      objectPending = true;
-      try {
-        $('cap-guide').textContent = '지금 화면에 물건을 보여주세요';
-        const result = await Api.recognize(grabFrame(cam, canvas));
-        if (!active()) return;
-        console.log('[Object]', result);
-        if (!busy && cameraReady() && result?.object && result?.alien) {
-          hits = candidate === result.object ? hits + 1 : 1;
-          candidate = result.object;
-          console.log('[Object] confirmation:', candidate, hits, '/', OBJECT_CONFIRM_HITS);
-          if (hits >= OBJECT_CONFIRM_HITS) {
-            await showObject(
-              result.object,
-              result.alien,
-              result.confidence ?? result.score
-            );
-            return;
-          }
-        } else {
-          candidate = null;
-          hits = 0;
-        }
-      } catch (err) {
-        if (!active()) return;
-        candidate = null;
-        hits = 0;
-        console.warn('[Object] 인식 오류:', err);
-        $('cap-guide').textContent = '신호가 불안정합니다. 다시 시도 중…';
-      } finally {
-        objectPending = false;
-      }
-    } else if (!cameraReady()) {
+  let calls = 0;
+  let lastCallAt = 0;
+  let previousThumb = null;
+  let errorBackoff = 1000;
+  const sessionStartedAt = Date.now();
+  const MAX_CALLS = 20;
+  const MAX_SESSION_MS = 30000;
+  const IDLE_RECHECK_MS = 3000;
+  const SCAN_INTERVAL_MS = 1500;
+
+  function hasMeaningfulFrameChange() {
+    thumbCanvas.width = thumbCanvas.height = 32;
+    const ctx = thumbCanvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(cam, 0, 0, 32, 32);
+    const rgba = ctx.getImageData(0, 0, 32, 32).data;
+    const gray = new Uint8Array(1024);
+    for (let i = 0; i < 1024; i++) {
+      gray[i] = (rgba[i * 4] + rgba[i * 4 + 1] + rgba[i * 4 + 2]) / 3;
+    }
+    if (!previousThumb) {
+      previousThumb = gray;
+      return true;
+    }
+    let difference = 0;
+    for (let i = 0; i < 1024; i++) {
+      difference += Math.abs(gray[i] - previousThumb[i]);
+    }
+    previousThumb = gray;
+    return difference / 1024 > 12;
+  }
+
+  while (active() && document.visibilityState === 'visible') {
+    if (Date.now() - sessionStartedAt >= MAX_SESSION_MS || calls >= MAX_CALLS) {
+      $('cap-guide').textContent = '인식 시간이 종료되었습니다. 다시 시도하려면 물체 인식 창을 닫고 다시 열어주세요.';
+      return;
+    }
+
+    if (!cameraReady()) {
       candidate = null;
       hits = 0;
       $('cap-guide').textContent = '웹캠을 사용할 수 없습니다. 카메라를 확인해 주세요.';
+      await sleep(500);
+      continue;
     }
-    await sleep(1000);
+
+    if (!busy && !objectPending) {
+      const changed = hasMeaningfulFrameChange();
+      const idleRetryDue = Date.now() - lastCallAt >= IDLE_RECHECK_MS;
+      // 후보 확인 중에는 프레임 차이와 무관하게 연속 추론한다.
+      if (candidate || changed || idleRetryDue || calls === 0) {
+        objectPending = true;
+        try {
+          $('cap-guide').textContent = '지금 화면에 물건을 보여주세요';
+          const result = await Api.recognize(grabObjectRoi(cam, canvas));
+          calls++;
+          lastCallAt = Date.now();
+          errorBackoff = 1000;
+          if (!active()) return;
+          console.log('[Object]', result, 'calls:', calls);
+          if (!busy && cameraReady() && result?.object && result?.alien) {
+            hits = candidate === result.object ? hits + 1 : 1;
+            candidate = result.object;
+            console.log('[Object] confirmation:', candidate, hits, '/', OBJECT_CONFIRM_HITS);
+            if (hits >= OBJECT_CONFIRM_HITS) {
+              await showObject(
+                result.object,
+                result.alien,
+                result.confidence ?? result.score
+              );
+              return;
+            }
+          } else {
+            candidate = null;
+            hits = 0;
+          }
+        } catch (err) {
+          if (!active()) return;
+          calls++;
+          lastCallAt = Date.now();
+          candidate = null;
+          hits = 0;
+          console.warn('[Object] 인식 오류:', err);
+          $('cap-guide').textContent = '신호가 불안정합니다. 다시 시도 중…';
+          await sleep(errorBackoff);
+          errorBackoff = Math.min(errorBackoff * 2, 8000);
+        } finally {
+          objectPending = false;
+        }
+      }
+    }
+    await sleep(SCAN_INTERVAL_MS);
   }
 }
 
