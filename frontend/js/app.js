@@ -1347,6 +1347,7 @@ async function scanObject(token) {
   const MAX_SESSION_MS = 30000;
   const IDLE_RECHECK_MS = 3000;
   const SCAN_INTERVAL_MS = 1500;
+  let cycleDelay = SCAN_INTERVAL_MS;
 
   function hasMeaningfulFrameChange() {
     thumbCanvas.width = thumbCanvas.height = 32;
@@ -1425,14 +1426,15 @@ async function scanObject(token) {
           hits = 0;
           console.warn('[Object] 인식 오류:', err);
           $('cap-guide').textContent = '신호가 불안정합니다. 다시 시도 중…';
-          await sleep(errorBackoff);
+          cycleDelay = errorBackoff;
           errorBackoff = Math.min(errorBackoff * 2, 8000);
         } finally {
           objectPending = false;
         }
       }
     }
-    await sleep(SCAN_INTERVAL_MS);
+    await sleep(cycleDelay);
+    cycleDelay = SCAN_INTERVAL_MS;
   }
 }
 
