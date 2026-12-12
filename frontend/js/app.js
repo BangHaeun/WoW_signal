@@ -1271,6 +1271,7 @@ async function scanHeart(token) {
 // 분할 화면 열기
 $('my-view').onclick = () => {
   $('split-alien').prepend(video);
+  $('split-alien').prepend($('video-glitch'));
   $('split').hidden = false;
 
   if (!CONFIG.mock && CONFIG.myCam) {
@@ -1282,6 +1283,7 @@ $('my-view').onclick = () => {
 function closeSplit() {
   heartScan++;
 
+  $('video-label').before($('video-glitch'));
   $('video-label').before(video);
   $('split').hidden = true;
 
