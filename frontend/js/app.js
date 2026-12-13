@@ -652,42 +652,40 @@ function startNotice() {
 /* ---------- 영상 ---------- */
 
 const video = $('video');
-let videoEnd = null;
+let videoToken = 0;
 
 function playVideo(key) {
   videoEnd?.();
-
+  const token = ++videoToken;               // 이번 호출의 번호
   const glitch = $('video-glitch');
   glitch.hidden = false;
   video.hidden = true;
   $('video-label').textContent = '';
 
   if (!CONFIG.videos[key]) return Promise.resolve();
-
   const { src } = CONFIG.videos[key];
   const loop = key === 'idle';
 
   return new Promise(resolve => {
-    let timer = null;
-
     const finish = () => {
-      clearTimeout(timer);
+      if (token !== videoToken) return resolve();   // 지난 호출이면 핸들러 건드리지 않음
       videoEnd = null;
       video.onended = video.onerror = video.onplaying = null;
       video.hidden = true;
       glitch.hidden = false;
       resolve();
     };
-
-    const fail = () => {
-      clearTimeout(timer);
-      if (loop) return;
+    const fail = (e) => {
+      if (token !== videoToken) return;              // AbortError 등 지난 호출의 실패는 무시
+      if (e?.name === 'AbortError') return;
+      if (loop) { setTimeout(() => token === videoToken && playVideo('idle'), 2000); return; } // idle 재시도
       finish();
     };
 
     videoEnd = finish;
     video.loop = loop;
     video.onplaying = () => {
+      if (token !== videoToken) return;
       video.hidden = false;
       glitch.hidden = true;
     };
@@ -696,10 +694,7 @@ function playVideo(key) {
     video.src = src;
     video.play().catch(fail);
 
-    if (loop) {
-      videoEnd = null;
-      resolve();
-    }
+    if (loop) { videoEnd = null; resolve(); }
   });
 }
 
