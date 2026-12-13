@@ -1518,11 +1518,14 @@ async function showObject(name, word, confidence) {
       // 물체별 반응 영상 (CONFIG.videos[물체 이름])
       const p = playVideo(name);
       const token = videoToken;
+
+      addMessage('alien', word);
+
+
       await p;
 
       if (my !== run) return;
 
-      addMessage('alien', word);
       if (token === videoToken) playVideo('idle');   // 도중에 다른 영상이 시작됐으면 덮어쓰지 않음
 
     } else {
