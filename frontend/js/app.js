@@ -1,4 +1,3 @@
-
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const all = sel => document.querySelectorAll(sel);
@@ -652,55 +651,60 @@ function startNotice() {
 /* ---------- 영상 ---------- */
 
 const video = $('video');
-let videoEnd = null;
+let videoEnd = null;   // 지금 재생 중인 영상을 끝내는 함수 (scanHeart 에서도 사용)
+let videoToken = 0;    // playVideo 호출 번호: 가장 최근 호출만 화면·핸들러를 바꿀 수 있음
 
 function playVideo(key) {
   videoEnd?.();
-
-  if (!CONFIG.videos[key]) return Promise.resolve();
-
-  const { src, label } = CONFIG.videos[key];
-  const loop = key === 'idle';
-
+  const token = ++videoToken;               // 이번 호출의 번호
+  const glitch = $('video-glitch');
+  glitch.hidden = false;
   video.hidden = true;
   $('video-label').textContent = '';
 
-  return new Promise(resolve => {
-    let timer = null;
+  if (!CONFIG.videos[key]) return Promise.resolve();
+  const { src } = CONFIG.videos[key];
+  const loop = key === 'idle';
 
+  return new Promise(resolve => {
     const finish = () => {
-      clearTimeout(timer);
+      if (token !== videoToken) return resolve();   // 지난 호출이면 핸들러 건드리지 않음
       videoEnd = null;
       video.onended = video.onerror = video.onplaying = null;
+      video.hidden = true;
+      glitch.hidden = false;
       resolve();
     };
-
-    const fail = () => {
-      clearTimeout(timer);
-      if (loop) return;
-
-      timer = setTimeout(finish, 2500);
+    const fail = (e) => {
+      if (token !== videoToken) return;              // AbortError 등 지난 호출의 실패는 무시
+      if (e?.name === 'AbortError') return;
+      if (loop) { setTimeout(() => token === videoToken && playVideo('idle'), 2000); return; } // idle 재시도
+      finish();
     };
 
     videoEnd = finish;
     video.loop = loop;
-    video.onplaying = () => { video.hidden = false; };
+    video.onplaying = () => {
+      if (token !== videoToken) return;
+      video.hidden = false;
+      glitch.hidden = true;
+    };
     video.onended = finish;
     video.onerror = fail;
     video.src = src;
     video.play().catch(fail);
 
-    if (loop) {
-      videoEnd = null;
-      resolve();
-    }
+    if (loop) { videoEnd = null; resolve(); }
   });
 }
 
 async function react(key) {
   const my = run;
-  await playVideo(key);
-  if (my === run) playVideo('idle');
+  const p = playVideo(key);
+  const token = videoToken;   // 이 반응 영상의 호출 번호
+  await p;
+  // 끝나기 전에 다른 영상이 호출됐으면 idle 로 덮어쓰지 않음
+  if (my === run && token === videoToken) playVideo('idle');
 }
 
 /* ---------- 4. 채팅 및 사전 ---------- */
@@ -1512,12 +1516,14 @@ async function showObject(name, word, confidence) {
   try {
     if (name && word) {
       // 물체별 반응 영상 (CONFIG.videos[물체 이름])
-      await playVideo(name);
+      const p = playVideo(name);
+      const token = videoToken;
+      await p;
 
       if (my !== run) return;
 
       addMessage('alien', word);
-      playVideo('idle');
+      if (token === videoToken) playVideo('idle');   // 도중에 다른 영상이 시작됐으면 덮어쓰지 않음
 
     } else {
       react('curious');
