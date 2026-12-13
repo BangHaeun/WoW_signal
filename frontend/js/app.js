@@ -1,4 +1,3 @@
-
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const all = sel => document.querySelectorAll(sel);
@@ -652,7 +651,8 @@ function startNotice() {
 /* ---------- 영상 ---------- */
 
 const video = $('video');
-let videoToken = 0;
+let videoEnd = null;   // 지금 재생 중인 영상을 끝내는 함수 (scanHeart 에서도 사용)
+let videoToken = 0;    // playVideo 호출 번호: 가장 최근 호출만 화면·핸들러를 바꿀 수 있음
 
 function playVideo(key) {
   videoEnd?.();
@@ -700,8 +700,11 @@ function playVideo(key) {
 
 async function react(key) {
   const my = run;
-  await playVideo(key);
-  if (my === run) playVideo('idle');
+  const p = playVideo(key);
+  const token = videoToken;   // 이 반응 영상의 호출 번호
+  await p;
+  // 끝나기 전에 다른 영상이 호출됐으면 idle 로 덮어쓰지 않음
+  if (my === run && token === videoToken) playVideo('idle');
 }
 
 /* ---------- 4. 채팅 및 사전 ---------- */
@@ -1513,12 +1516,14 @@ async function showObject(name, word, confidence) {
   try {
     if (name && word) {
       // 물체별 반응 영상 (CONFIG.videos[물체 이름])
-      await playVideo(name);
+      const p = playVideo(name);
+      const token = videoToken;
+      await p;
 
       if (my !== run) return;
 
       addMessage('alien', word);
-      playVideo('idle');
+      if (token === videoToken) playVideo('idle');   // 도중에 다른 영상이 시작됐으면 덮어쓰지 않음
 
     } else {
       react('curious');
