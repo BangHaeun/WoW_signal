@@ -97,11 +97,10 @@ flowchart TD
     F --> O[Chat / Dictionary / Video / Ending]
 ```
 
-CLIP 추론 위치는 버전별로 다르며, 특징 비교와 게임 피드백 구조는 공통입니다. 브라우저에서 하나의 웹캠 스트림을 공유합니다. 물체 인식 화면에서는 프레임을 서버에 전송하고, 분할 화면에서는 브라우저 내부에서 손하트를 판정합니다.
 
 ## 1. Web Version — Deployment & Optimization (`main`)
 
-**기본 실행 경로**입니다. 별도 설치 없이 [웹 배포판](https://wow-signal-final.onrender.com)에서 플레이할 수 있습니다.
+**기본 실행 경로**입니다. 별도 설치 없이 🔗 [웹 배포판](https://wow-signal-final.onrender.com)에서 플레이할 수 있습니다.
 
 ### Deployment
 
@@ -118,7 +117,6 @@ CLIP 추론 위치는 버전별로 다르며, 특징 비교와 게임 피드백 
 - Build command: `pip install -r backend/requirements.txt`
 - Start command: `uvicorn main:app --app-dir backend --host 0.0.0.0 --port $PORT`
 - 환경 변수: `ROBOFLOW_API_KEY`, `GEMINI_API_KEY` (Render 환경 변수로 설정)
-- 무료 인스턴스는 비활성 상태에서 절전될 수 있으며, 첫 접속 시 서버 기동 지연이 발생할 수 있습니다.
 
 ### Web Architecture
 
@@ -172,11 +170,12 @@ flowchart LR
 | 전체 MP4 10개 | 178.4 MB | 72.5 MB | 59.4% |
 | 기본 대기 영상 | 8.73 MB | 2.74 MB | 68.6% |
 
-용량은 `shadow-main`과 `main`의 실제 MP4 파일 크기를 기준으로 계산했습니다(1 MB = 1,000,000 bytes). 로딩 시간 감소율 및 실제 캐시 적중률은 별도로 측정하지 않았습니다. 영상 변환은 배포 전에 수행하므로 Render에서 추가 인코딩 연산이 발생하지 않습니다.
+용량은 `shadow-main`과 `main`의 실제 MP4 파일 크기를 기준으로 계산했습니다(1 MB = 1,000,000 bytes).
+
 
 ## 2. Local Version — Installation & Run (`shadow-main`)
 
-웹 배포 이전의 로컬 추론 구조를 보존한 [`shadow-main`](https://github.com/BangHaeun/WoW_signal/tree/shadow-main) 브랜치입니다. CLIP을 로컬 컴퓨터에서 직접 실행하는 대체 경로로, Roboflow API는 필요하지 않습니다. 웹 배포 이후의 최적화 및 일부 변경사항은 포함하지 않습니다.
+웹 배포 이전의 로컬 추론 구조를 보존한 [`shadow-main`](https://github.com/BangHaeun/WoW_signal/tree/shadow-main) 브랜치입니다. CLIP을 로컬 컴퓨터에서 직접 실행하는 대체 경로로, Roboflow API는 필요하지 않습니다. 웹 배포 이후의 최적화 및 일부 변경사항은 포함되지 않는 버전입니다.
 
 ### 실행 환경
 
