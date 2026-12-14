@@ -203,9 +203,17 @@ async def recognize_heart(data: ImageRequest):
         raise HTTPException(400, str(exc))
 
 
+class MediaStaticFiles(StaticFiles):
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        if path == "videos/stare.mp4" and response.status_code in {200, 206, 304}:
+            response.headers["Cache-Control"] = "public, max-age=3600"
+        return response
+
+
 # 프론트엔드 정적 파일 제공
 app.mount(
     "/",
-    StaticFiles(directory=FRONTEND_DIR, html=True),
+    MediaStaticFiles(directory=FRONTEND_DIR, html=True),
     name="frontend",
 )
