@@ -10,9 +10,10 @@ WOW SIGNAL은 플레이어가 인류의 통신 담당자가 되어 외계 생명
 
 ## Web Demo
 
-**[👽 Play WOW SIGNAL](https://wow-signal-final.onrender.com)**
+🔗 **[👽 Play WOW SIGNAL](https://wow-signal-final.onrender.com)**
 
-웹캠이 연결된 컴퓨터와 최신 웹 브라우저에서 접속해 주세요. 별도의 설치나 API 키 입력 없이 플레이할 수 있습니다. 첫 접속 시 무료 서버의 기동 지연이 발생할 수 있습니다.
+웹캠이 연결된 컴퓨터와 최신 웹 브라우저에서 접속해 주세요. 별도의 설치나 API 키 입력 없이 플레이할 수 있습니다. 
+(첫 접속 시 서버 지연이 발생할 수 있습니다.)
 
 ## Play Loop
 
